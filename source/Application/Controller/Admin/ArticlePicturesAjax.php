@@ -26,7 +26,7 @@ use OxidEsales\EshopCommunity\Internal\Framework\Database\Id;
 use Symfony\Component\HttpFoundation\FileBag;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 class ArticlePicturesAjax extends ListComponentAjax
 {
@@ -40,29 +40,27 @@ class ArticlePicturesAjax extends ListComponentAjax
         parent::__construct();
         $this->productMediaUploadProcessor = ContainerFacade::get(ProductMediaUploadProcessorInterface::class);
         $this->productMediaService = ContainerFacade::get(ProductMediaServiceInterface::class);
-        $this->requestData = ContainerFacade::get(Request::class)->request;
-        $this->requestFiles = ContainerFacade::get(Request::class)->files;
+        $request = ContainerFacade::get(RequestStack::class)->getCurrentRequest();
+        $this->requestData = $request->request;
+        $this->requestFiles = $request->files;
     }
 
-    public function addMedia(): void
+    public function addMedia(): JsonResponse
     {
         $errors = $this->processUploadedFiles();
 
-        if ($errors !== []) {
-            $this->sendErrorsResponse($errors);
-        }
+        return new JsonResponse(['errors' => $errors]);
     }
 
-    public function replaceMedia(): void
+    public function replaceMedia(): JsonResponse
     {
         $errors = $this->processUploadedFiles();
 
-        if ($errors !== []) {
-            $this->sendErrorsResponse($errors);
-            return;
+        if ($errors === []) {
+            $this->removeRoleFromMedia();
         }
 
-        $this->removeRoleFromMedia();
+        return new JsonResponse(['errors' => $errors]);
     }
 
     public function removeMedia(): void
@@ -170,12 +168,5 @@ class ArticlePicturesAjax extends ListComponentAjax
         $errorMessage = \sprintf(Registry::getLang()->translateString($key), ...$values);
 
         return \sprintf('%s: %s', $filename, $errorMessage);
-    }
-
-    private function sendErrorsResponse(array $errors): void
-    {
-        (new JsonResponse([
-            'errors' => $errors,
-        ]))->send();
     }
 }

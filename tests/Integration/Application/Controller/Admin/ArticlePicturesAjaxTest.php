@@ -28,6 +28,8 @@ use Symfony\Component\Filesystem\Path;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\FileBag;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Response;
 
 final class ArticlePicturesAjaxTest extends IntegrationTestCase
 {
@@ -249,13 +251,49 @@ final class ArticlePicturesAjaxTest extends IntegrationTestCase
         $this->createArticleWithId((string) $productId);
         $this->addProductMediaWithId($existingMediaId, $productId, ProductMediaRole::ICON);
 
-        ob_start();
         $controller = oxNew(ArticlePicturesAjax::class);
-        $controller->replaceMedia();
-        ob_end_clean();
+        $errorResponse = $controller->replaceMedia();
 
+        $this->assertNotEmpty($this->decodeErrors($errorResponse));
         $allMedia = $this->get(ProductMediaDaoInterface::class)->getAll($productId);
         $this->assertEquals((string) $existingMediaId, (string) $allMedia->first()->getId());
+    }
+
+    public function testProcessRequestReturnsErrorsOfFailedUpload(): void
+    {
+        $fixture = Path::join(__DIR__, self::FIXTURES_PATH, self::VALID_IMAGE);
+        $uploadedFile = new UploadedFile($fixture, self::VALID_IMAGE, 'image/jpeg', null, true);
+        $productId = Id::generate();
+
+        $this->rewriteProjectConfiguration([
+            'parameters' => [
+                'oxid_esales.product.media.file.min_size_kb' => '1048576',
+            ]
+        ]);
+
+        $this->setupContainerWithRequest(
+            [
+                'productId' => (string) $productId,
+                'role' => ProductMediaRole::DETAIL,
+            ],
+            [$uploadedFile]
+        );
+
+        $this->createArticleWithId((string) $productId);
+
+        $controller = oxNew(ArticlePicturesAjax::class);
+        $errorResponse = $controller->processRequest('addMedia');
+
+        $this->assertNotEmpty($this->decodeErrors($errorResponse));
+        $this->assertCount(0, $this->get(ProductMediaDaoInterface::class)->getAll($productId));
+    }
+
+    /**
+     * @return string[]
+     */
+    private function decodeErrors(Response $response): array
+    {
+        return json_decode((string) $response->getContent(), true)['errors'];
     }
 
     public function testReplaceMediaRemovesOnlyRoleWhenMultipleRolesExist(): void
@@ -326,9 +364,9 @@ final class ArticlePicturesAjaxTest extends IntegrationTestCase
             $request->files = new FileBag(['uploadedFiles' => $files]);
         }
 
-        $this->container->set(Request::class, $request);
         $this->compileContainer();
         $this->replaceContainerInstance();
+        $this->get(RequestStack::class)->push($request);
     }
 
     private function setupContainerWithRequestAndMocks(array $postParameters, array $files = []): void
@@ -355,9 +393,9 @@ final class ArticlePicturesAjaxTest extends IntegrationTestCase
                 );
             });
 
-        $this->container->set(Request::class, $request);
         $this->container->set('oxid_esales.product.media.media_uploader', $mediaUploader);
         $this->compileContainer();
         $this->replaceContainerInstance();
+        $this->get(RequestStack::class)->push($request);
     }
 }

@@ -10,7 +10,9 @@ namespace OxidEsales\EshopCommunity\Application\Controller\Admin;
 use OxidEsales\Eshop\Core\DatabaseProvider;
 use OxidEsales\Eshop\Core\Registry;
 use OxidEsales\EshopCommunity\Core\Di\ContainerFacade;
+use OxidEsales\EshopCommunity\Internal\Framework\FileSystem\FileResponseFactoryInterface;
 use Symfony\Component\Filesystem\Path;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * General export class.
@@ -111,19 +113,16 @@ class VoucherSerieExport extends \OxidEsales\Eshop\Application\Controller\Admin\
     /**
      * Performs Voucherserie export to export file.
      */
-    public function download()
+    public function download(): Response
     {
-        $oUtils = Registry::getUtils();
-        $oUtils->setHeader("Pragma: public");
-        $oUtils->setHeader("Cache-Control: must-revalidate, post-check=0, pre-check=0");
-        $oUtils->setHeader("Expires: 0");
-        $oUtils->setHeader("Content-Disposition: attachment; filename=vouchers.csv");
-        $oUtils->setHeader("Content-Type: application/csv");
-        $sFile = $this->getExportFilePath();
-        if (file_exists($sFile) && is_readable($sFile)) {
-            readfile($sFile);
+        $factory = ContainerFacade::get(FileResponseFactoryInterface::class);
+        $filePath = $this->getExportFilePath();
+
+        if (!is_readable($filePath)) {
+            return $factory->createNotFound();
         }
-        $oUtils->showMessageAndExit("");
+
+        return $factory->createFromFile($filePath, 'text/csv; charset=utf-8', 'vouchers.csv');
     }
 
     /**

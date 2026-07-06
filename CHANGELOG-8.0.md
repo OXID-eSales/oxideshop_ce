@@ -19,6 +19,13 @@
   - `ThemeSettingServiceInterface`, `ActiveThemeProviderInterface`, `ThemePathProviderInterface` and `ThemeViewServiceInterface` to read theme settings, the active theme and theme data
   - `ViewConfig::getThemeSettings()` to read theme settings in templates
   - `ThemeConfigurationChangedEvent`
+- Request handling by the Symfony HttpKernel
+  - `ShopRunnerInterface`, the `RequestStack` service and `ResponseCookieQueueInterface`
+  - `RedirectException`, `AccessDeniedException`, `ShopOfflineException` and `RequestTerminationInterface` to end a request
+  - `FileResponseFactoryInterface` for file downloads and `NotFoundController` for the 404 page
+  - `#[Cache]` attribute for `#[Route]` controllers
+  - DI parameters `oxid_esales.http.exceptions`, `oxid_esales.http.security_headers`, `oxid_esales.http.default_cache_control` and `oxid_esales.http.charset`
+- `BeforeEmailSendEvent`
 
 ### Changed
 - `RandomTokenGenerator` enforces a minimum token length of eight characters
@@ -32,9 +39,23 @@
   - A child theme declares its parent theme in its `metadata.yaml`
   - `Config::getConfigParam()` no longer returns theme settings, use `ThemeSettingServiceInterface` instead
 - `ThemeActivatedEvent` moved from namespace `Internal\Framework\Theme\Event` to `Internal\Framework\Theme\Activation\Event`
+- Requests are handled by the Symfony HttpKernel
+  - `index.php`, `widget.php`, `admin/oxajax.php` and `api.php` run through `ShopRunnerInterface` and dispatch the kernel events
+  - `#[Route]` controllers are also matched for the storefront `index.php` and SEO URLs
+  - Controllers can return or set a `Response`; `ViewControllerInterface` declares `setResponse()`, `hasResponse()` and `getResponse()`
+  - Status, headers and cookies are set on the `Response`
+  - `Utils::redirect()` throws a `RedirectException`
+  - Errors are rendered by Symfony's `ErrorListener`, for JSON requests as problem details
+  - Responses send security headers and a default `Cache-Control`; `public` cache policies become `private` when the session is active or the response sets cookies
+- Methods no longer send output or exit
+  - `ListComponentAjax::processRequest()`, `AdminNewsletter::export()`, `VoucherSerieExport::download()`, `DiagnosticsMain::downloadResultFile()`, `NavigationController::exturl()`, `File::download()`, `ArticlePicturesAjax::addMedia()`, `ArticlePicturesAjax::replaceMedia()`, `SystemInfoController::render()` and `DownloadController::render()` return a `Response`
+  - `GenericImport::importFile()` and `CategoryList::updateCategoryTree()` no longer print
+  - `UtilsFile::processFiles()` throws a `FileTypeNotAllowedException` and `DynamicExportBaseController::prepareExport()` a `StandardException` instead of exiting
 
 ### Deprecated
 - `ProjectMigrationPathProvider`
+- The `$blAddRedirectParam` parameter of `Utils::redirect()`
+- `api.php`, route `/api/` to `index.php` instead as the shipped `.htaccess` does
 
 ### Removed
 - `OXURL` from the storefront-updatable user fields `UserUpdatableFields::getUpdatableFields()`
@@ -66,6 +87,24 @@
   - `ViewConfig::getViewThemeParam()`, use `ViewConfig::getThemeSettings()` instead
   - `Language::getCustomThemeLanguageFiles()`
   - `ShopAdapterInterface`: `getActiveThemesList()`, `getCustomTheme()`, `getActiveThemeId()`, `themeExists()` and `activateTheme()`
+- Request and output handling replaced by the Symfony HttpKernel
+  - `Oxid`, `ShopControl::start()` and `WidgetControl::start()`, use `ShopRunnerInterface`, `ShopControl::buildResponse()` or `WidgetControl::buildIncludedWidgetResponse()` instead
+  - `Api`, `ExceptionHandler` and `HttpExceptionListener` of namespace `Internal\Framework\Api`, use `ShopRunnerInterface` and the `ErrorListener` instead
+  - `Output`, `Header`, `Utils::setHeader()`, `Utils::showMessageAndExit()`, `Session::isHeaderSent()`, `BeforeHeadersSendEvent` and `ApplicationExitEvent`, use the `Response` or the `kernel.response` event instead
+  - `Utils::showOfflinePage()`, `Utils::handlePageNotFoundError()`, `oxTriggerOfflinePageDisplay()` and `error_404_handler()`, throw a `ShopOfflineException` or `RoutingException` instead
+  - `UtilsView::getTemplateOutput()`, use `TemplateRendererBridgeInterface` instead
+  - `HeaderGeneratorBridgeInterface` and `HeaderGeneratorInterface`, use `FileResponseFactoryInterface` instead
+  - `DiagnosticsOutput::downloadResultFile()`, use `DiagnosticsOutput::getResultFileResponse()` instead
+  - `ExceptionErrorController` and the `ERROR_MESSAGE_OXID_SHOP_ERROR` and `MESSAGE_PLEASE_DELETE_FOLLOWING_DIRECTORY` translations
+- `DebugInfo`, `ShopControl::getTotalTime()` and the storefront debug monitor block, use a profiler instead
+- Rate limiter classes and DI parameters
+  - The API rate limiter with `ApiRateLimiterFactoryInterface`, `ClientIdentifierProviderInterface` and its DI parameters `oxid_esales.rate_limiter.{enabled,limit,interval,policy,excluded_routes}`, use a storefront rule with `format: json` instead
+  - `TooManyRequestsException` and `RateLimitResponderInterface`, use Symfony's `TooManyRequestsHttpException` instead
+- `FilesystemTagAwareAdapterFactory` and `TagAwareAdapterFactoryInterface`, use Symfony's `TagAwareAdapterInterface` service instead
+- Inclusion of `modules/functions.php`
+
+### Fixed
+- Unknown download links (`cl=download`) redirect to the account downloads page with an error message instead of failing with `500`
 
 ## v8.0.0-alpha.2 - 2026-02-12
 *Compilation release*

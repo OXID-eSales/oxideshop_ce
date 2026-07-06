@@ -7,7 +7,8 @@
 
 namespace OxidEsales\EshopCommunity\Internal\Transition\Adapter\TemplateLogic;
 
-use OxidEsales\EshopCommunity\Core\WidgetControl;
+use OxidEsales\Eshop\Core\Registry;
+use OxidEsales\Eshop\Core\WidgetControl;
 
 class IncludeWidgetLogic
 {
@@ -24,17 +25,14 @@ class IncludeWidgetLogic
             unset($params['cl']);
         }
 
-        $parentViews = null;
+        $parentViews = [];
         if (!empty($params["_parent"])) {
             $parentViews = explode("|", $params["_parent"]);
             unset($params["_parent"]);
         }
 
-        /**
-         * @var WidgetControl $widgetControl
-         */
-        $widgetControl = \OxidEsales\Eshop\Core\Registry::get(\OxidEsales\Eshop\Core\WidgetControl::class);
-
-        return $widgetControl->start($class, null, $params, $parentViews);
+        return Registry::get(WidgetControl::class)
+            ->buildIncludedWidgetResponse($class, $params, $parentViews)
+            ->getContent();
     }
 }

@@ -8,6 +8,7 @@
 namespace OxidEsales\EshopCommunity\Application\Component;
 
 use OxidEsales\Eshop\Core\Registry;
+use OxidEsales\EshopCommunity\Internal\Framework\Http\Exception\ShopOfflineException;
 
 /**
  * Translarent shop manager (executed automatically), sets
@@ -46,8 +47,7 @@ class ShopComponent extends \OxidEsales\Eshop\Core\Controller\BaseController imp
         $sClassName = $myConfig->getActiveView()->getClassKey();
 
         if (!$oShop->$sActiveField->value && 'oxstart' != $sClassName && !$this->isAdmin()) {
-            // redirect to offline if there is no active shop
-            Registry::getUtils()->showOfflinePage();
+            throw new ShopOfflineException('Shop is offline');
         }
 
         return $oShop;

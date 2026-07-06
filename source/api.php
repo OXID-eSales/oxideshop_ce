@@ -7,26 +7,17 @@
 
 declare(strict_types=1);
 
-use OxidEsales\EshopCommunity\Internal\Framework\Api\Api;
-use OxidEsales\EshopCommunity\Internal\Framework\Api\ExceptionHandler;
-use OxidEsales\EshopCommunity\Internal\Framework\Env\DotenvLoader;
-use Symfony\Component\ErrorHandler\Debug;
+/**
+ * @deprecated
+ */
 
-define('INSTALLATION_ROOT_PATH', dirname(__DIR__));
-define('OX_BASE_PATH', INSTALLATION_ROOT_PATH . DIRECTORY_SEPARATOR . 'source' . DIRECTORY_SEPARATOR);
-define('VENDOR_PATH', INSTALLATION_ROOT_PATH . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR);
+use OxidEsales\EshopCommunity\Core\Di\ContainerFacade;
+use OxidEsales\EshopCommunity\Internal\Framework\Http\ShopRunnerInterface;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
-require_once VENDOR_PATH . 'autoload.php';
+require_once __DIR__ . '/bootstrap.php';
 
-require_once INSTALLATION_ROOT_PATH . '/source/oxfunctions.php';
-require_once INSTALLATION_ROOT_PATH . '/source/overridablefunctions.php';
-
-new DotenvLoader(INSTALLATION_ROOT_PATH)->loadEnvironmentVariables();
-
-set_exception_handler([new ExceptionHandler(), 'handle']);
-
-if (filter_var(getenv('OXID_DEBUG_MODE'), FILTER_VALIDATE_BOOLEAN)) {
-    Debug::enable();
-}
-
-new Api()->run();
+ContainerFacade::get(ShopRunnerInterface::class)->run(
+    static fn(): Response => throw new NotFoundHttpException()
+);

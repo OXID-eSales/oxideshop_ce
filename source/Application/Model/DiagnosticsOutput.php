@@ -7,6 +7,10 @@
 
 namespace OxidEsales\EshopCommunity\Application\Model;
 
+use OxidEsales\EshopCommunity\Core\Di\ContainerFacade;
+use OxidEsales\EshopCommunity\Internal\Framework\FileSystem\FileResponseFactoryInterface;
+use Symfony\Component\HttpFoundation\Response;
+
 /**
  * Diagnostic tool result outputer
  * Performs OutputKey check of shop files and generates report file.
@@ -111,28 +115,16 @@ class DiagnosticsOutput
         return $this->_oUtils->fromFileCache($sCurrentKey);
     }
 
-    /**
-     * Sends generated file for download
-     *
-     * @param string $sOutputKey Output key.
-     */
-    public function downloadResultFile($sOutputKey = null)
+    public function getResultFileResponse(): Response
     {
-        $sCurrentKey = (empty($sOutputKey)) ? $this->_sOutputKey : $sOutputKey;
+        $content = $this->readResultFile();
 
-        $this->_oUtils = \OxidEsales\Eshop\Core\Registry::getUtils();
-        $content = $this->_oUtils->fromFileCache($sCurrentKey);
-        $contentLength = strlen($content);
+        $factory = ContainerFacade::get(FileResponseFactoryInterface::class);
 
-        $this->_oUtils->setHeader("Pragma: public");
-        $this->_oUtils->setHeader("Expires: 0");
-        $this->_oUtils->setHeader("Cache-Control: must-revalidate, post-check=0, pre-check=0, private");
-        $this->_oUtils->setHeader('Content-Disposition: attachment;filename=' . $this->_sOutputFileName);
-        $this->_oUtils->setHeader("Content-Type:text/html;charset=utf-8");
-        if ($contentLength) {
-            $this->_oUtils->setHeader("Content-Length: " . $contentLength);
+        if (!is_string($content) || $content === '') {
+            return $factory->createNotFound();
         }
 
-        echo $content;
+        return $factory->createFromContent($content, 'text/html; charset=utf-8', $this->_sOutputFileName);
     }
 }

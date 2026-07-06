@@ -26,9 +26,9 @@ use Symfony\Component\Filesystem\Path;
 #[RunTestsInSeparateProcesses]
 final class ModuleControllerRenderTest extends IntegrationTestCase
 {
-	private ShopControl $shopControl;
+    private ShopControl $shopControl;
 
-	public function setUp(): void
+    public function setUp(): void
     {
         parent::setUp();
 
@@ -50,9 +50,9 @@ final class ModuleControllerRenderTest extends IntegrationTestCase
         $this->get(ThemeConfigurationDaoInterface::class)->save($configuration, $shopId);
         $this->get(ThemeActivationServiceInterface::class)->activate('testTheme', $shopId);
 
-	    $_GET['searchparam'] = '';
-	    $_GET['page'] = '';
-	    $_GET['tpl'] = '';
+        $_GET['searchparam'] = '';
+        $_GET['page'] = '';
+        $_GET['tpl'] = '';
 
         $this->setupModuleFixture('module1');
 
@@ -68,27 +68,21 @@ final class ModuleControllerRenderTest extends IntegrationTestCase
 
     public function testRenderTraditionalController(): void
     {
-        ob_start();
-	    $this->shopControl->start('module1_controller', '');
-	    $output = ob_get_clean();
+        $output = $this->shopControl->buildResponse('module1_controller', '')->getContent();
 
-	    $this->assertStringContainsString('module1/module_controller', $output);
+        $this->assertStringContainsString('module1/module_controller', $output);
     }
 
     public function testRenderServiceController(): void
     {
-        ob_start();
-        $this->shopControl->start('test_module_controller_as_service', '');
-        $output = ob_get_clean();
+        $output = $this->shopControl->buildResponse('test_module_controller_as_service', '')->getContent();
 
         $this->assertStringContainsString('module1/module_controller_as_service', $output);
     }
 
     public function testRenderServiceControllerWithFunction(): void
     {
-        ob_start();
-        $this->shopControl->start('test_module_controller_as_service', 'testFunction');
-        $output = ob_get_clean();
+        $output = $this->shopControl->buildResponse('test_module_controller_as_service', 'testFunction')->getContent();
 
         $this->assertStringContainsString('module1/module_controller_as_service', $output);
         $this->assertStringContainsString('Function output', $output);
@@ -96,12 +90,17 @@ final class ModuleControllerRenderTest extends IntegrationTestCase
 
     public function testControllerDecorator(): void
     {
-        ob_start();
-        $this->shopControl->start('test_module_controller_as_service', 'testFunction');
-        $output = ob_get_clean();
+        $output = $this->shopControl->buildResponse('test_module_controller_as_service', 'testFunction')->getContent();
 
         $this->assertStringContainsString('module1/module_controller_as_service', $output);
         $this->assertStringContainsString('Init Decorator', $output);
+    }
+
+    public function testDeliversTheControllerOutputOnlyThroughTheResponse(): void
+    {
+        $this->expectOutputString('');
+
+        $this->shopControl->buildResponse('test_module_controller_as_service', 'testFunction');
     }
 
     private function setupModuleFixture(string $moduleId): void

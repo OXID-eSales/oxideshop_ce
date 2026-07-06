@@ -15,9 +15,11 @@ use OxidEsales\EshopCommunity\Internal\Framework\Module\Install\Service\ModuleIn
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Setup\Bridge\ModuleActivationBridgeInterface;
 use OxidEsales\EshopCommunity\Internal\Transition\Utility\BasicContextInterface;
 use OxidEsales\Eshop\Core\Registry;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\BrowserKit\HttpBrowser;
+use Symfony\Component\BrowserKit\Response as BrowserKitResponse;
 
 #[RunTestsInSeparateProcesses]
 final class ModuleControllerApiTest extends TestCase
@@ -38,10 +40,7 @@ final class ModuleControllerApiTest extends TestCase
 
     public function testApiController(): void
     {
-        $shopUrl = Registry::getConfig()->getShopUrl();
-        $httpBrowser = new HttpBrowser();
-        $httpBrowser->request('GET', $shopUrl . 'api/oxid/8/');
-        $response = $httpBrowser->getResponse();
+        $response = $this->request('GET', 'api/oxid/8/');
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame(
@@ -56,12 +55,56 @@ final class ModuleControllerApiTest extends TestCase
 
     public function testApiControllerWrongRequest(): void
     {
-        $shopUrl = Registry::getConfig()->getShopUrl();
-        $httpBrowser = new HttpBrowser();
-        $httpBrowser->request('GET', $shopUrl . 'api/oxid/notInt/');
-        $response = $httpBrowser->getResponse();
+        $response = $this->request('GET', 'api/oxid/notInt/');
 
         $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame('application/json', $response->getHeader('Content-Type'));
+    }
+
+    public function testApiRouteAnswersPostWithMethodNotAllowed(): void
+    {
+        $response = $this->request('POST', 'api/oxid/8/');
+
+        $this->assertSame(405, $response->getStatusCode());
+        $this->assertSame('GET', $response->getHeader('Allow'));
+    }
+
+    public function testApiScriptServesApiRoutes(): void
+    {
+        $response = $this->request('GET', 'api.php/api/oxid/8/');
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('oxid', json_decode($response->getContent(), true, 512, JSON_THROW_ON_ERROR)['name']);
+    }
+
+    public function testApiScriptDoesNotServeStorefront(): void
+    {
+        $this->assertSame(404, $this->request('GET', 'api.php?cl=start')->getStatusCode());
+    }
+
+    public static function entryPointDataProvider(): array
+    {
+        return [
+            'admin' => ['admin/index.php/api/oxid/8/'],
+            'widget' => ['widget.php/api/oxid/8/?cl=oxwminibasket'],
+        ];
+    }
+
+    #[DataProvider('entryPointDataProvider')]
+    public function testOtherEntryPointsDoNotServeModuleRoutes(string $path): void
+    {
+        $response = $this->request('GET', $path);
+
+        $this->assertSame(404, $response->getStatusCode());
+        $this->assertStringNotContainsString('"name":"oxid"', $response->getContent());
+    }
+
+    private function request(string $method, string $path): BrowserKitResponse
+    {
+        $httpBrowser = new HttpBrowser();
+        $httpBrowser->request($method, Registry::getConfig()->getShopUrl() . $path);
+
+        return $httpBrowser->getResponse();
     }
 
     private function get(string $serviceId)

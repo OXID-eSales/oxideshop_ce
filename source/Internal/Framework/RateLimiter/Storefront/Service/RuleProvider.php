@@ -18,7 +18,7 @@ readonly class RuleProvider implements RuleProviderInterface
     /**
      * @param array<int, array<string, mixed>> $rules
      */
-    public function __construct(array $rules, private Request $request)
+    public function __construct(array $rules)
     {
         $this->rules = $this->ordered($rules);
     }
@@ -26,29 +26,31 @@ readonly class RuleProvider implements RuleProviderInterface
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function getMatchingRules(): array
+    public function getMatchingRules(Request $request): array
     {
-        $controllerKey = strtolower($this->param('cl'));
-        $function = strtolower($this->param('fnc'));
+        $controllerKey = strtolower($this->param($request, 'cl'));
+        $function = strtolower($this->param($request, 'fnc'));
+        $format = (string) $request->getRequestFormat(null);
 
         return array_filter(
             $this->rules,
-            fn (array $rule): bool => $this->matches($rule, $controllerKey, $function),
+            fn (array $rule): bool => $this->matches($rule, $controllerKey, $function, $format),
         );
     }
 
     /**
      * @param array<string, mixed> $rule
      */
-    private function matches(array $rule, string $controllerKey, string $function): bool
+    private function matches(array $rule, string $controllerKey, string $function, string $format): bool
     {
         return (!isset($rule['fnc']) || in_array($function, array_map('strtolower', (array) $rule['fnc']), true))
-            && (!isset($rule['cl']) || strtolower((string) $rule['cl']) === $controllerKey);
+            && (!isset($rule['cl']) || strtolower((string) $rule['cl']) === $controllerKey)
+            && (!isset($rule['format']) || (string) $rule['format'] === $format);
     }
 
-    private function param(string $name): string
+    private function param(Request $request, string $name): string
     {
-        $value = $this->request->request->all()[$name] ?? $this->request->query->all()[$name] ?? '';
+        $value = $request->request->all()[$name] ?? $request->query->all()[$name] ?? '';
 
         return is_scalar($value) ? (string) $value : '';
     }

@@ -8,138 +8,117 @@
 namespace OxidEsales\EshopCommunity\Core;
 
 use OxidEsales\Eshop\Application\Component\Widget\WidgetController;
-use OxidEsales\Eshop\Core\Exception\ObjectException;
+use OxidEsales\Eshop\Core\Exception\RoutingException;
 use OxidEsales\Eshop\Core\Registry;
 use OxidEsales\EshopCommunity\Core\Di\ContainerFacade;
+use OxidEsales\EshopCommunity\Internal\Framework\Http\Exception\RequestTerminationInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Templating\TemplateRendererBridgeInterface;
-use OxidEsales\EshopCommunity\Internal\Framework\Templating\TemplateRendererInterface;
+use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
-/**
- * Main shop actions controller. Processes user actions, logs
- * them (if needed), controls output, redirects according to
- * processed methods logic. This class is initialized from index.php
- */
 class WidgetControl extends \OxidEsales\Eshop\Core\ShopControl
 {
-    /**
-     * Skip main tasks as it already handled in oxShopControl.
-     *
-     * @var bool
-     */
-    protected $_blMainTasksExecuted = true;
+    protected bool $skipMaintenanceTasks = true;
 
-    /**
-     * Array of Views added to the view chain
-     *
-     * @var array
-     */
-    protected $parentsAdded = [];
-
-    /**
-     * Main shop widget manager. Sets needed parameters and calls parent::start method.
-     *
-     * Session variables:
-     * <b>actshop</b>
-     *
-     * @param string $class      Class name
-     * @param string $function   Function name
-     * @param array  $parameters Parameters array
-     * @param array  $viewsChain Array of views names that should be initialized also
-     */
-    public function start($class = null, $function = null, $parameters = null, $viewsChain = null)
+    public function buildResponse(string $controllerKey, string $function): Response
     {
-        if (!isset($viewsChain) && Registry::getRequest()->getRequestEscapedParameter('oxwparent')) {
-            $viewsChain = explode("|", Registry::getRequest()->getRequestEscapedParameter('oxwparent'));
-        }
-
-        parent::start($class, $function, $parameters, $viewsChain);
-
-        //perform tasks that should be done at the end of widget processing
-        $this->runLast();
-    }
-
-    /**
-     * Runs actions that should be performed at the controller finish.
-     */
-    protected function runLast()
-    {
-        $oConfig = \OxidEsales\Eshop\Core\Registry::getConfig();
-
-        if ($oConfig->hasActiveViewsChain()) {
-            // Removing current active view.
-            $oConfig->dropLastActiveView();
-
-            foreach ($this->parentsAdded as $sParentClassName) {
-                $oConfig->dropLastActiveView();
-            }
-
-            // Setting back last active view.
-            $engine = $this->getRenderer()->getTemplateEngine();
-            $engine->addGlobal('oView', $oConfig->getActiveView());
+        try {
+            return $this->processWidget($controllerKey, $function, [], $this->getRequestedViewsChain());
+        } catch (RoutingException $exception) {
+            throw $exception;
+        } catch (Throwable $exception) {
+            return $this->handleWidgetException($exception);
         }
     }
 
-    /**
-     * Initialize and return widget view object.
-     *
-     * @param string $class      View class
-     * @param string $function   Function name
-     * @param array  $parameters Parameters array
-     * @param array  $viewsChain Array of views keys that should be initialized as well
-     *
-     * @throws ObjectException
-     *
-     * @return \OxidEsales\Eshop\Core\Controller\BaseController Current active view
-     */
+    public function buildIncludedWidgetResponse(string $controllerKey, array $parameters, array $viewsChain): Response
+    {
+        try {
+            return $this->processWidget($controllerKey, '', $parameters, $viewsChain);
+        } catch (Throwable $exception) {
+            return $this->handleWidgetException($exception);
+        }
+    }
+
     protected function initializeViewObject($class, $function, $parameters = null, $viewsChain = null)
     {
-        $config = \OxidEsales\Eshop\Core\Registry::getConfig();
-        $activeViewsIds = $config->getActiveViewsIds();
-        $activeViewsIds = array_map("strtolower", $activeViewsIds);
-        $classKey = Registry::getControllerClassNameResolver()->getIdByClassName($class);
-        $classKey = !is_null($classKey) ? $classKey : $class; //fallback
-
-        // if exists views chain, initializing these view at first
-        if (is_array($viewsChain) && !empty($viewsChain)) {
-            foreach ($viewsChain as $parentClassKey) {
-                $parentClass = Registry::getControllerClassNameResolver()->getClassNameById($parentClassKey);
-
-                if ($parentClassKey != $classKey && !in_array(strtolower($parentClassKey), $activeViewsIds) && $parentClass) {
-                    // creating parent view object
-                    $viewObject = oxNew($parentClass);
-                    if ('oxubase' != strtolower($parentClassKey)) {
-                        $viewObject->setClassKey($parentClassKey);
-                    }
-                    $config->setActiveView($viewObject);
-                    $this->parentsAdded[] = $parentClassKey;
-                }
-            }
+        $widget = parent::initializeViewObject($class, $function, $parameters);
+        if (!empty($parameters['oxwtemplate'])) {
+            $widget->setTemplateName($parameters['oxwtemplate']);
         }
 
-        $widgetViewObject = parent::initializeViewObject($class, $function, $parameters, null);
+        return $widget;
+    }
 
-        if (!is_a($widgetViewObject, WidgetController::class)) {
-            /** @var ObjectException $exception */
-            $exception = oxNew(ObjectException::class, get_class($widgetViewObject) . ' is not an instance of ' . WidgetController::class);
+    private function processWidget(
+        string $controllerKey,
+        string $function,
+        array $parameters,
+        array $viewsChain,
+    ): Response {
+        $config = Registry::getConfig();
+        $config->init();
+        $widgetClass = $this->resolveControllerClass($controllerKey);
+        if (!is_a($widgetClass, WidgetController::class, true)) {
+            throw new RoutingException(sprintf('Controller "%s" is not a widget', $controllerKey));
+        }
+
+        $activeViewsCount = count($config->getActiveViewsList());
+        try {
+            $this->activateParentViews($viewsChain, $controllerKey);
+
+            return $this->process($widgetClass, $function, $parameters);
+        } finally {
+            $this->restoreActiveViews($activeViewsCount);
+        }
+    }
+
+    private function activateParentViews(array $viewsChain, string $widgetKey): void
+    {
+        $config = Registry::getConfig();
+        $activeViewKeys = array_map('strtolower', $config->getActiveViewsIds());
+        foreach ($viewsChain as $parentKey) {
+            $parentClass = Registry::getControllerClassNameResolver()->getClassNameById($parentKey);
+            if ($parentKey != $widgetKey && !in_array(strtolower($parentKey), $activeViewKeys) && $parentClass) {
+                $parentView = oxNew($parentClass);
+                $parentView->setClassKey($parentKey);
+                $config->setActiveView($parentView);
+            }
+        }
+    }
+
+    private function restoreActiveViews(int $activeViewsCount): void
+    {
+        $config = Registry::getConfig();
+        foreach (array_slice($config->getActiveViewsList(), $activeViewsCount) as $viewAddedByWidget) {
+            $config->dropLastActiveView();
+        }
+        if ($config->getActiveViewsList() !== []) {
+            ContainerFacade::get(TemplateRendererBridgeInterface::class)
+                ->getTemplateRenderer()
+                ->getTemplateEngine()
+                ->addGlobal('oView', $config->getActiveView());
+        }
+    }
+
+    private function handleWidgetException(Throwable $exception): Response
+    {
+        if ($exception instanceof RequestTerminationInterface || $this->isDebugMode()) {
             throw $exception;
         }
 
-        // Set template name for current widget.
-        if (!empty($parameters['oxwtemplate'])) {
-            $widgetViewObject->setTemplateName($parameters['oxwtemplate']);
-        }
+        Registry::getLogger()->error($exception->getMessage(), ['exception' => $exception]);
 
-        return $widgetViewObject;
+        return new Response();
     }
 
-    /**
-     * @internal
-     *
-     * @return TemplateRendererInterface
-     */
-    private function getRenderer()
+    private function getRequestedViewsChain(): array
     {
-        return ContainerFacade::get(TemplateRendererBridgeInterface::class)
-            ->getTemplateRenderer();
+        $parentViews = (string) Registry::getRequest()->getRequestEscapedParameter('oxwparent');
+        if ($parentViews === '') {
+            return [];
+        }
+
+        return explode('|', $parentViews);
     }
 }

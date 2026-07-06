@@ -7,11 +7,23 @@
 
 namespace OxidEsales\EshopCommunity\Internal\Framework\Controller;
 
+use LogicException;
+use Symfony\Component\HttpFoundation\Response;
+
 interface ViewControllerInterface
 {
     public function init();
 
     public function render();
+
+    public function setResponse(Response $response): void;
+
+    public function hasResponse(): bool;
+
+    /**
+     * @throws LogicException
+     */
+    public function getResponse(): Response;
 
     public function executeFunction($function);
 

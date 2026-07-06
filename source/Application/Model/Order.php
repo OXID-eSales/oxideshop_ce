@@ -639,7 +639,7 @@ class Order extends \OxidEsales\Eshop\Core\Model\BaseModel
 
         // store IP Address - default must be FALSE as it is illegal to store
         if ($myConfig->getConfigParam('blStoreIPs') && $this->oxorder__oxip->value === null) {
-            $this->oxorder__oxip = new \OxidEsales\Eshop\Core\Field($this->getService(Request::class)->getClientIp(), \OxidEsales\Eshop\Core\Field::T_RAW);
+            $this->oxorder__oxip = new Field($this->getService(Request::class)->getClientIp(), Field::T_RAW);
         }
 
         //setting view mode

@@ -10,6 +10,7 @@ namespace OxidEsales\EshopCommunity\Application\Controller\Admin;
 use OxidEsales\Eshop\Core\Registry;
 use Exception;
 use OxidEsales\Eshop\Core\Str;
+use OxidEsales\EshopCommunity\Internal\Framework\FileSystem\Validator\FileTypeNotAllowedException;
 
 /**
  * Admin systeminfo manager.
@@ -138,7 +139,7 @@ class ToolsList extends \OxidEsales\Eshop\Application\Controller\Admin\AdminList
                 $aBadFiles = ["php", 'php4', 'php5', "jsp", "cgi", "cmf", "exe"];
 
                 if (in_array($aFilename[1], $aBadFiles)) {
-                    \OxidEsales\Eshop\Core\Registry::getUtils()->showMessageAndExit("File didn't pass our allowed files filter.");
+                    throw new FileTypeNotAllowedException(sprintf('File type "%s" is not allowed.', $aFilename[1]));
                 }
 
                 //reading SQL dump file

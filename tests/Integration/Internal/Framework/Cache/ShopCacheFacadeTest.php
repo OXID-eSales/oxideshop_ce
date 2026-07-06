@@ -9,37 +9,79 @@ declare(strict_types=1);
 
 namespace OxidEsales\EshopCommunity\Tests\Integration\Internal\Framework\Cache;
 
+use OxidEsales\EshopCommunity\Internal\Framework\Cache\Adapter\CachePoolGenerationServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Cache\ShopCacheCleanerInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Cache\ModuleCacheInterface;
+use OxidEsales\EshopCommunity\Internal\Transition\Utility\BasicContextInterface;
 use OxidEsales\EshopCommunity\Tests\ContainerTrait;
+use OxidEsales\EshopCommunity\Tests\Integration\IntegrationTestCase;
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Filesystem\Path;
+use Symfony\Contracts\Cache\TagAwareCacheInterface;
 
 #[Group('cache')]
-final class ShopCacheFacadeTest extends TestCase
+final class ShopCacheFacadeTest extends IntegrationTestCase
 {
     use ContainerTrait;
 
-    public function testDeleteShopRelatedCache(): void
+    private string $cacheDirectory;
+
+    public function setUp(): void
     {
-        $moduleCache = $this->getModuleCache();
+        parent::setUp();
+
+        $this->cacheDirectory = Path::join(sys_get_temp_dir(), uniqid('shop-cache-facade-', true));
+        $this->get(BasicContextInterface::class)->setCacheDirectory($this->cacheDirectory);
+    }
+
+    public function tearDown(): void
+    {
+        (new Filesystem())->remove($this->cacheDirectory);
+
+        parent::tearDown();
+    }
+
+    public function testClearInvalidatesModuleCache(): void
+    {
+        $moduleCache = $this->get(ModuleCacheInterface::class);
         $moduleCache->put('test', ['something']);
 
-        $shopPool = $this->getShopCacheCleaner();
-        $shopPool->clear(1);
+        $this->get(ShopCacheCleanerInterface::class)->clear(1);
 
-        $this->assertFalse(
-            $moduleCache->exists('test')
-        );
+        $this->assertFalse($moduleCache->exists('test'));
     }
 
-    private function getShopCacheCleaner(): ShopCacheCleanerInterface
+    public function testClearDropsCachedItemsOfShop(): void
     {
-        return $this->get(ShopCacheCleanerInterface::class);
+        $this->readItem(default: 'old');
+
+        $this->get(ShopCacheCleanerInterface::class)->clear(1);
+
+        $this->assertSame('new', $this->readItem(default: 'new'));
     }
 
-    private function getModuleCache(): ModuleCacheInterface
+    public function testClearAllDropsCachedItemsOfShops(): void
     {
-        return $this->get(ModuleCacheInterface::class);
+        $this->readItem(default: 'old');
+
+        $this->get(ShopCacheCleanerInterface::class)->clearAll();
+
+        $this->assertSame('new', $this->readItem(default: 'new'));
+    }
+
+    public function testClearRemovesOldGenerationOfPool(): void
+    {
+        $this->readItem(default: 'old');
+        $oldDirectory = $this->get(CachePoolGenerationServiceInterface::class)->getDirectory(1);
+
+        $this->get(ShopCacheCleanerInterface::class)->clear(1);
+
+        $this->assertDirectoryDoesNotExist($oldDirectory);
+    }
+
+    private function readItem(string $default): string
+    {
+        return $this->get(TagAwareCacheInterface::class)->get('some-key', static fn (): string => $default);
     }
 }

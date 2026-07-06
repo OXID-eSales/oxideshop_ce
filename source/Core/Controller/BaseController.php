@@ -7,11 +7,14 @@
 
 namespace OxidEsales\EshopCommunity\Core\Controller;
 
+use LogicException;
+use OxidEsales\Eshop\Core\Exception\RoutingException;
 use OxidEsales\Eshop\Core\Registry;
 use OxidEsales\EshopCommunity\Core\Di\ContainerFacade;
 use OxidEsales\EshopCommunity\Core\ShopVersion;
 use OxidEsales\EshopCommunity\Internal\Framework\Controller\ViewControllerInterface;
 use OxidEsales\EshopCommunity\Internal\Transition\ShopEvents\AfterRequestProcessedEvent;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Base view class. Collects and passes data to template engine, sets some global
@@ -53,6 +56,8 @@ class BaseController extends \OxidEsales\Eshop\Core\Base implements ViewControll
      * @var \OxidEsales\Eshop\Core\Controller\BaseController|null
      */
     protected $_oParent = null;
+
+    protected ?Response $response = null;
 
     /**
      * Flag if this object is a component or not
@@ -477,32 +482,50 @@ class BaseController extends \OxidEsales\Eshop\Core\Base implements ViewControll
         return $this->_blIsComponent;
     }
 
-    /**
-     * Executes method (creates class and then executes). Returns executed
-     * function result.
-     *
-     * @param string $sFunction name of function to execute
-     *
-     * @throws \OxidEsales\Eshop\Core\Exception\SystemComponentException system component exception
-     */
-    public function executeFunction($sFunction)
+    public function executeFunction($function)
     {
-        // execute
-        if ($sFunction && !self::$_blExecuted) {
-            if (method_exists($this, $sFunction)) {
-                $sNewAction = $this->$sFunction();
-                self::$_blExecuted = true;
-                ContainerFacade::dispatch(new AfterRequestProcessedEvent());
-
-                if (isset($sNewAction)) {
-                    $this->executeNewAction($sNewAction);
-                }
-            } elseif (!$this->_blIsComponent) {
-                throw new \OxidEsales\Eshop\Core\Exception\RoutingException(
-                    sprintf("Controller method is not accessible: %s::%s", self::class, $sFunction)
-                );
-            }
+        if (!$function || self::$_blExecuted) {
+            return;
         }
+
+        if (!method_exists($this, $function)) {
+            if ($this->_blIsComponent) {
+                return;
+            }
+
+            throw new RoutingException(
+                sprintf("Controller method is not accessible: %s::%s", static::class, $function)
+            );
+        }
+
+        $result = $this->$function();
+        self::$_blExecuted = true;
+        ContainerFacade::dispatch(new AfterRequestProcessedEvent());
+
+        if ($result instanceof Response) {
+            $this->setResponse($result);
+        } elseif ($result !== null) {
+            $this->executeNewAction($result);
+        }
+    }
+
+    public function setResponse(Response $response): void
+    {
+        $this->response = $response;
+    }
+
+    public function hasResponse(): bool
+    {
+        return $this->response !== null;
+    }
+
+    public function getResponse(): Response
+    {
+        if ($this->response === null) {
+            throw new LogicException(sprintf('Controller "%s" has no response', static::class));
+        }
+
+        return $this->response;
     }
 
     /**
@@ -512,12 +535,12 @@ class BaseController extends \OxidEsales\Eshop\Core\Base implements ViewControll
      *
      * @param string $sNewAction new action params
      *
-     * @throws \OxidEsales\Eshop\Core\Exception\SystemComponentException system component exception
+     * @throws RoutingException
      */
     protected function executeNewAction($sNewAction)
     {
         if ($sNewAction) {
-            $myConfig = \OxidEsales\Eshop\Core\Registry::getConfig();
+            $myConfig = Registry::getConfig();
 
             // page parameters is the part which goes after '?'
             $params = explode('?', $sNewAction);
@@ -528,20 +551,14 @@ class BaseController extends \OxidEsales\Eshop\Core\Base implements ViewControll
             // looking for function name
             $params = explode('/', $params[0]);
             $className = $params[0];
-            $resolvedClassName = \OxidEsales\Eshop\Core\Registry::getControllerClassNameResolver()->getClassNameById($className);
-            $realClassName = $resolvedClassName ? \OxidEsales\Eshop\Core\Registry::getUtilsObject()->getClassName($resolvedClassName) : \OxidEsales\Eshop\Core\Registry::getUtilsObject()->getClassName($className);
+            $resolvedClassName = Registry::getControllerClassNameResolver()->getClassNameById($className);
+            $realClassName = $resolvedClassName ? Registry::getUtilsObject()->getClassName($resolvedClassName) : Registry::getUtilsObject()->getClassName($className);
 
             if (false === class_exists($realClassName)) {
-                //If redirect tries to use a not existing class throw an exception.
-                //we'll be redirected to start page directly.
-                $exception =  new \OxidEsales\Eshop\Core\Exception\SystemComponentException();
-                /** Use setMessage here instead of passing it in constructor in order to test exception message */
-                $exception->setMessage('ERROR_MESSAGE_SYSTEMCOMPONENT_CLASSNOTFOUND' . ' ' . $className);
-                $exception->setComponent($className);
-                throw $exception;
+                throw new RoutingException(sprintf('Controller "%s" does not exist', $className));
             }
 
-            $session = \OxidEsales\Eshop\Core\Registry::getSession();
+            $session = Registry::getSession();
 
             // building redirect path ...
             $header = ($className) ? "cl=$className&" : ''; // adding view name
@@ -552,9 +569,9 @@ class BaseController extends \OxidEsales\Eshop\Core\Base implements ViewControll
 
             $url = "{$url}index.php?{$header}";
 
-            $url = \OxidEsales\Eshop\Core\Registry::getUtilsUrl()->processUrl($url);
+            $url = Registry::getUtilsUrl()->processUrl($url);
 
-            if (\OxidEsales\Eshop\Core\Registry::getUtils()->seoIsActive() && $seoUrl = \OxidEsales\Eshop\Core\Registry::getSeoEncoder()->getStaticUrl($url)) {
+            if (Registry::getUtils()->seoIsActive() && $seoUrl = Registry::getSeoEncoder()->getStaticUrl($url)) {
                 $url = $seoUrl;
             }
 
@@ -562,8 +579,7 @@ class BaseController extends \OxidEsales\Eshop\Core\Base implements ViewControll
 
             ContainerFacade::dispatch(new AfterRequestProcessedEvent());
 
-            //#M341 do not add redirect parameter
-            \OxidEsales\Eshop\Core\Registry::getUtils()->redirect($url, (bool) Registry::getRequest()->getRequestEscapedParameter('redirected'), 302);
+            Registry::getUtils()->redirect($url);
         }
     }
 
@@ -581,7 +597,7 @@ class BaseController extends \OxidEsales\Eshop\Core\Base implements ViewControll
      */
     public function getAdditionalParams()
     {
-        return \OxidEsales\Eshop\Core\Registry::getUtilsUrl()->processUrl('', false);
+        return Registry::getUtilsUrl()->processUrl('', false);
     }
 
     /**
@@ -592,7 +608,7 @@ class BaseController extends \OxidEsales\Eshop\Core\Base implements ViewControll
     public function getCharSet()
     {
         if ($this->_sCharSet == null) {
-            $this->_sCharSet = \OxidEsales\Eshop\Core\Registry::getLang()->translateString('charset');
+            $this->_sCharSet = Registry::getLang()->translateString('charset');
         }
 
         return $this->_sCharSet;
@@ -625,7 +641,7 @@ class BaseController extends \OxidEsales\Eshop\Core\Base implements ViewControll
      */
     public function getPackageInfo()
     {
-        return \OxidEsales\Eshop\Core\Registry::getConfig()->getPackageInfo();
+        return Registry::getConfig()->getPackageInfo();
     }
 
     /**
@@ -657,7 +673,7 @@ class BaseController extends \OxidEsales\Eshop\Core\Base implements ViewControll
     public function isDemoVersion()
     {
         if ($this->_blDemoVersion == null) {
-            $this->_blDemoVersion = \OxidEsales\Eshop\Core\Registry::getConfig()->detectVersion() == 1;
+            $this->_blDemoVersion = Registry::getConfig()->detectVersion() == 1;
         }
 
         return $this->_blDemoVersion;
@@ -691,7 +707,7 @@ class BaseController extends \OxidEsales\Eshop\Core\Base implements ViewControll
     public function isDemoShop()
     {
         if ($this->_blDemoShop == null) {
-            $this->_blDemoShop = \OxidEsales\Eshop\Core\Registry::getConfig()->isDemoShop();
+            $this->_blDemoShop = Registry::getConfig()->isDemoShop();
         }
 
         return $this->_blDemoShop;
@@ -821,7 +837,7 @@ class BaseController extends \OxidEsales\Eshop\Core\Base implements ViewControll
      */
     public function getSidForWidget()
     {
-        $session = \OxidEsales\Eshop\Core\Registry::getSession();
+        $session = Registry::getSession();
         $sid = null;
         if (!$session->isActualSidInCookie()) {
             $sid = $session->getId();

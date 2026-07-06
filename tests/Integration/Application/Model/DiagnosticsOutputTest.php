@@ -9,79 +9,33 @@ declare(strict_types=1);
 
 namespace OxidEsales\EshopCommunity\Tests\Integration\Application\Model;
 
-use OxidEsales\Eshop\Core\Registry;
-use OxidEsales\Eshop\Core\Utils;
 use OxidEsales\EshopCommunity\Application\Model\DiagnosticsOutput;
-use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\TestCase;
+use OxidEsales\EshopCommunity\Tests\Integration\IntegrationTestCase;
+use Symfony\Component\HttpFoundation\Response;
 
-final class DiagnosticsOutputTest extends TestCase
+final class DiagnosticsOutputTest extends IntegrationTestCase
 {
-    private string $key = "diagnostic_tool_result";
-    private static string $sOutputFileName = "diagnostic_tool_result.html";
-
-    public function testDownloadResultFileWillSetCorrectContentLengthHeader(): void
+    public function testGetResultFileResponseDeliversCachedResultAsAttachment(): void
     {
-        $content = 'some-content-123';
-        $contentLength = strlen($content);
+        $diagnosticsOutput = new DiagnosticsOutput();
+        $diagnosticsOutput->storeResult('some-content-123');
 
-        $utils = $this->getUtils();
-        $utils->toFileCache($this->key, $content);
-        $diagnostics = new DiagnosticsOutput();
-        ob_start();
-        $diagnostics->downloadResultFile($this->key);
-        ob_end_clean();
+        $response = $diagnosticsOutput->getResultFileResponse();
 
-        $this->assertArrayHasKey(
-            "Content-Length: $contentLength",
-            $utils->getHeaders()
+        $this->assertSame('some-content-123', $response->getContent());
+        $this->assertSame(
+            'attachment; filename=diagnostic_tool_result.html',
+            $response->headers->get('Content-Disposition')
         );
     }
 
-    #[DataProvider('headerValuesProvider')]
-    public function testItShouldSetCorrectHeaderValue(string $headerValue): void
+    public function testGetResultFileResponseReturnsNotFoundWithoutStoredResult(): void
     {
-        $utils = $this->getUtils();
+        $diagnosticsOutput = new DiagnosticsOutput();
+        $diagnosticsOutput->storeResult('');
 
-        $diagnostics = new DiagnosticsOutput();
-        ob_start();
-        $diagnostics->downloadResultFile($this->key);
-        ob_end_clean();
+        $response = $diagnosticsOutput->getResultFileResponse();
 
-        $this->assertArrayHasKey(
-            $headerValue,
-            $utils->getHeaders()
-        );
-    }
-
-    public static function headerValuesProvider(): array
-    {
-        return [
-            ['Pragma: public'],
-            ['Expires: 0'],
-            ['Cache-Control: must-revalidate, post-check=0, pre-check=0, private'],
-            ['Content-Type:text/html;charset=utf-8'],
-            ['Content-Disposition: attachment;filename=' . self::$sOutputFileName],
-        ];
-    }
-
-    public function testDownloadResultFilePrintsOutput(): void
-    {
-        $utils = $this->getUtils();
-        $content = 'some-content-123';
-        $utils->toFileCache($this->key, $content);
-
-        $this->expectOutputString($content);
-
-        $diagnostics = new DiagnosticsOutput();
-        $diagnostics->downloadResultFile($this->key);
-    }
-
-    private function getUtils(): UtilsSpy
-    {
-        $utils = new UtilsSpy();
-        Registry::set(Utils::class, $utils);
-
-        return $utils;
+        $this->assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
     }
 }

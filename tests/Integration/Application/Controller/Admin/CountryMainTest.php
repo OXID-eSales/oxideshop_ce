@@ -7,10 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Integration\Application\Controller\Admin;
+namespace OxidEsales\EshopCommunity\Tests\Integration\Application\Controller\Admin;
 
 use OxidEsales\Eshop\Application\Controller\Admin\CountryMain;
 use OxidEsales\Eshop\Core\Registry;
+use OxidEsales\Eshop\Core\UtilsView;
 use OxidEsales\EshopCommunity\Tests\Integration\IntegrationTestCase;
 
 final class CountryMainTest extends IntegrationTestCase
@@ -28,6 +29,9 @@ final class CountryMainTest extends IntegrationTestCase
     public function tearDown(): void
     {
         Registry::getConfig()->setConfigParam('blAllowSharedEdit', $this->allowSharedEdit);
+        Registry::set(UtilsView::class, null);
+        $_POST = [];
+        $_FILES = [];
 
         parent::tearDown();
     }
@@ -59,6 +63,24 @@ final class CountryMainTest extends IntegrationTestCase
         $countryMain->save();
 
         $this->assertEmpty(Registry::getSession()->getVariable('Errors'));
+    }
+
+    public function testSaveWithNotAllowedFileTypeShowsTheMessage(): void
+    {
+        $this->mockSubmitFormData([
+            'oxcountry__oxtitle' => 'Country with upload',
+            'oxcountry__oxvatstatus' => '0',
+        ]);
+        $_FILES['myfile'] = [
+            'name' => ['M1@oxcountry__oxpic' => 'script.php'],
+            'tmp_name' => ['M1@oxcountry__oxpic' => '/tmp/script.php'],
+            'error' => ['M1@oxcountry__oxpic' => UPLOAD_ERR_OK],
+        ];
+        $utilsView = $this->createMock(UtilsView::class);
+        $utilsView->expects($this->once())->method('addErrorToDisplay')->with('ERROR_MESSAGE_WRONG_IMAGE_FILE_TYPE');
+        Registry::set(UtilsView::class, $utilsView);
+
+        (new CountryMain())->executeFunction('save');
     }
 
     private function mockSubmitFormData(array $data): void

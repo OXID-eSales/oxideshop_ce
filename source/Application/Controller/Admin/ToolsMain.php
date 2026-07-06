@@ -10,6 +10,7 @@ namespace OxidEsales\EshopCommunity\Application\Controller\Admin;
 use OxidEsales\Eshop\Application\Model\User;
 use OxidEsales\Eshop\Core\Registry;
 use OxidEsales\EshopCommunity\Core\Di\ContainerFacade;
+use OxidEsales\EshopCommunity\Internal\Framework\Http\Exception\AccessDeniedException;
 
 /**
  * CVS export manager.
@@ -22,7 +23,7 @@ class ToolsMain extends \OxidEsales\Eshop\Application\Controller\Admin\AdminDeta
     public function render()
     {
         if (Registry::getConfig()->isDemoShop()) {
-            Registry::getUtils()->showMessageAndExit("Access denied !");
+            throw new AccessDeniedException("Access denied!");
         }
 
         parent::render();

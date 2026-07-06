@@ -10,55 +10,53 @@ declare(strict_types=1);
 namespace OxidEsales\EshopCommunity\Tests\Integration\Internal\Framework\RateLimiter\Storefront;
 
 use OxidEsales\EshopCommunity\Internal\Framework\RateLimiter\Storefront\Event\RateLimitExceededEvent;
-use OxidEsales\EshopCommunity\Internal\Framework\RateLimiter\Storefront\Exception\TooManyRequestsException;
 use OxidEsales\EshopCommunity\Internal\Framework\RateLimiter\Storefront\StorefrontRateLimiterInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Session\SessionInterface;
 use OxidEsales\EshopCommunity\Tests\ContainerTrait;
-use PHPUnit\Framework\Attributes\RunInSeparateProcess;
-use PHPUnit\Framework\TestCase;
+use OxidEsales\EshopCommunity\Tests\Integration\IntegrationTestCase;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
-final class StorefrontRateLimiterTest extends TestCase
+final class StorefrontRateLimiterTest extends IntegrationTestCase
 {
     use ContainerTrait;
 
-    #[RunInSeparateProcess]
+    private Request $request;
+
     public function testGlobalRuleThrottlesAnonymousByIp(): void
     {
         $this->configureLimiter([$this->rule('global', 'user', 1)]);
 
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
 
-        $this->expectException(TooManyRequestsException::class);
+        $this->expectException(TooManyRequestsHttpException::class);
 
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
     }
 
-    #[RunInSeparateProcess]
     public function testGlobalRuleKeysByLoggedInUser(): void
     {
         $this->configureLimiter([$this->rule('global', 'user', 1)], userId: 'user-x');
 
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
 
-        $this->expectException(TooManyRequestsException::class);
+        $this->expectException(TooManyRequestsHttpException::class);
 
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
     }
 
-    #[RunInSeparateProcess]
     public function testExcludedIpBypassesAllRules(): void
     {
         $this->configureLimiter([$this->rule('global', 'user', 1)], excludedIps: ['203.0.113.10']);
 
-        $this->limiter()->enforce();
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
+        $this->limiter()->enforce($this->request);
 
         $this->addToAssertionCount(1);
     }
 
-    #[RunInSeparateProcess]
     public function testExcludedRouteBypassesAllRules(): void
     {
         $this->configureLimiter(
@@ -67,13 +65,12 @@ final class StorefrontRateLimiterTest extends TestCase
             path: '/health'
         );
 
-        $this->limiter()->enforce();
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
+        $this->limiter()->enforce($this->request);
 
         $this->addToAssertionCount(1);
     }
 
-    #[RunInSeparateProcess]
     public function testActionRuleThrottlesByIp(): void
     {
         $this->configureLimiter(
@@ -81,14 +78,13 @@ final class StorefrontRateLimiterTest extends TestCase
             post: ['fnc' => 'login_noredirect']
         );
 
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
 
-        $this->expectException(TooManyRequestsException::class);
+        $this->expectException(TooManyRequestsHttpException::class);
 
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
     }
 
-    #[RunInSeparateProcess]
     public function testActionRuleThrottlesByEmail(): void
     {
         $this->configureLimiter(
@@ -96,14 +92,13 @@ final class StorefrontRateLimiterTest extends TestCase
             post: ['fnc' => 'login', 'lgn_usr' => 'shopper@example.com']
         );
 
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
 
-        $this->expectException(TooManyRequestsException::class);
+        $this->expectException(TooManyRequestsHttpException::class);
 
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
     }
 
-    #[RunInSeparateProcess]
     public function testActionRuleThrottlesByEmailSubmittedViaGet(): void
     {
         $this->configureLimiter(
@@ -111,14 +106,13 @@ final class StorefrontRateLimiterTest extends TestCase
             query: ['fnc' => 'login', 'lgn_usr' => 'shopper@example.com']
         );
 
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
 
-        $this->expectException(TooManyRequestsException::class);
+        $this->expectException(TooManyRequestsHttpException::class);
 
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
     }
 
-    #[RunInSeparateProcess]
     public function testEmailRuleIsSkippedWithoutLoginUser(): void
     {
         $this->configureLimiter(
@@ -126,13 +120,12 @@ final class StorefrontRateLimiterTest extends TestCase
             post: ['fnc' => 'login']
         );
 
-        $this->limiter()->enforce();
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
+        $this->limiter()->enforce($this->request);
 
         $this->addToAssertionCount(1);
     }
 
-    #[RunInSeparateProcess]
     public function testControllerBoundRuleIgnoresOtherController(): void
     {
         $this->configureLimiter(
@@ -140,25 +133,12 @@ final class StorefrontRateLimiterTest extends TestCase
             post: ['cl' => 'newsletter', 'fnc' => 'send']
         );
 
-        $this->limiter()->enforce();
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
+        $this->limiter()->enforce($this->request);
 
         $this->addToAssertionCount(1);
     }
 
-    #[RunInSeparateProcess]
-    public function testEnforcesOncePerRequest(): void
-    {
-        $this->configureLimiter([$this->rule('global', 'user', 1)]);
-
-        $limiter = $this->limiter();
-        $limiter->enforce();
-        $limiter->enforce();
-
-        $this->addToAssertionCount(1);
-    }
-
-    #[RunInSeparateProcess]
     public function testFunctionBoundRuleCannotBeShadowedByQueryParameter(): void
     {
         $this->configureLimiter(
@@ -167,14 +147,13 @@ final class StorefrontRateLimiterTest extends TestCase
             query: ['fnc' => 'start']
         );
 
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
 
-        $this->expectException(TooManyRequestsException::class);
+        $this->expectException(TooManyRequestsHttpException::class);
 
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
     }
 
-    #[RunInSeparateProcess]
     public function testRotatingQueryEmailStaysInThePostEmailBucket(): void
     {
         $this->configureLimiter(
@@ -183,15 +162,14 @@ final class StorefrontRateLimiterTest extends TestCase
             query: ['lgn_usr' => 'decoy-one@example.com']
         );
 
-        $this->limiter()->enforce();
-        $_GET['lgn_usr'] = 'decoy-two@example.com';
+        $this->limiter()->enforce($this->request);
+        $this->request->query->set('lgn_usr', 'decoy-two@example.com');
 
-        $this->expectException(TooManyRequestsException::class);
+        $this->expectException(TooManyRequestsHttpException::class);
 
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
     }
 
-    #[RunInSeparateProcess]
     public function testIpRuleIsEnforcedBeforeUserAndEmailRules(): void
     {
         $this->configureLimiter(
@@ -204,31 +182,30 @@ final class StorefrontRateLimiterTest extends TestCase
         $events = [];
         $this->captureRateLimitEvents($events);
 
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
 
         try {
-            $this->limiter()->enforce();
+            $this->limiter()->enforce($this->request);
             $this->fail('Second request was not blocked');
-        } catch (TooManyRequestsException) {
+        } catch (TooManyRequestsHttpException) {
         }
 
         $this->assertCount(1, $events);
         $this->assertSame('login_ip', $events[0]->getRuleId());
     }
 
-    #[RunInSeparateProcess]
     public function testBlockedRequestDispatchesRateLimitExceededEvent(): void
     {
         $this->configureLimiter([$this->rule('global', 'user', 1)]);
         $events = [];
         $this->captureRateLimitEvents($events);
 
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
 
         try {
-            $this->limiter()->enforce();
+            $this->limiter()->enforce($this->request);
             $this->fail('Second request was not blocked');
-        } catch (TooManyRequestsException) {
+        } catch (TooManyRequestsHttpException) {
         }
 
         $this->assertCount(1, $events);
@@ -237,15 +214,14 @@ final class StorefrontRateLimiterTest extends TestCase
         $this->assertSame(60, $events[0]->getRetryAfter());
     }
 
-    #[RunInSeparateProcess]
     public function testAcceptedRequestDispatchesNoEvent(): void
     {
         $this->configureLimiter([$this->rule('global', 'user', 2)]);
         $events = [];
         $this->captureRateLimitEvents($events);
 
-        $this->limiter()->enforce();
-        $this->limiter()->enforce();
+        $this->limiter()->enforce($this->request);
+        $this->limiter()->enforce($this->request);
 
         $this->assertCount(0, $events);
     }
@@ -275,15 +251,15 @@ final class StorefrontRateLimiterTest extends TestCase
         array $excludedIps = [],
         string $path = '/'
     ): void {
-        $_SERVER['REMOTE_ADDR'] = '203.0.113.10';
-        $_SERVER['REQUEST_URI'] = $path;
-        $_POST = $post;
-        $_GET = $query;
+        $this->request = new Request($query, $post, server: [
+            'REMOTE_ADDR' => '203.0.113.10',
+            'REQUEST_URI' => $path,
+            'REQUEST_METHOD' => $post === [] ? Request::METHOD_GET : Request::METHOD_POST,
+        ]);
 
         $this->createContainer();
         $this->container->register('oxid_esales.rate_limiter.storefront.storage', InMemoryStorage::class);
         $this->container->register(SessionInterface::class)->setSynthetic(true)->setPublic(true);
-        $this->container->findDefinition(StorefrontRateLimiterInterface::class)->setShared(false);
         $this->container->setParameter('oxid_esales.rate_limiter.storefront.rules', $rules);
         $this->container->setParameter('oxid_esales.rate_limiter.storefront.excluded_routes', $excludedRoutes);
         $this->container->setParameter('oxid_esales.rate_limiter.storefront.excluded_ips', $excludedIps);

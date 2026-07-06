@@ -7,13 +7,13 @@
 
 namespace OxidEsales\EshopCommunity\Application\Controller\Admin;
 
-use OxidEsales\Eshop\Core\Registry;
 use OxidEsales\EshopCommunity\Core\Di\ContainerFacade;
 use OxidEsales\EshopCommunity\Internal\Domain\Newsletter\Bridge\NewsletterRecipientsDaoBridgeInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Newsletter\DataMapper\NewsletterRecipientsDataMapperInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\FileSystem\FileGenerator\Bridge\FileGeneratorBridgeInterface;
+use OxidEsales\EshopCommunity\Internal\Framework\FileSystem\FileResponseFactoryInterface;
 use OxidEsales\EshopCommunity\Internal\Transition\Utility\ContextInterface;
-use OxidEsales\EshopCommunity\Internal\Utility\Header\Bridge\HeaderGeneratorBridgeInterface;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Admin newsletter manager.
@@ -29,14 +29,17 @@ class AdminNewsletter extends \OxidEsales\Eshop\Application\Controller\Admin\Adm
      */
     protected $_sThisTemplate = 'newsletter';
 
-    public function export(): void
+    public function export(): Response
     {
-        $newsletterRecipientsList = $this->getNewsLetterRecipientsList();
-        $this->setCSVHeader();
-        $this->generateCSV($newsletterRecipientsList);
+        $recipients = $this->getNewsLetterRecipientsList();
 
-        $oUtils = Registry::getUtils();
-        $oUtils->showMessageAndExit("");
+        return ContainerFacade::get(FileResponseFactoryInterface::class)->createStreamed(
+            function () use ($recipients): void {
+                $this->generateCSV($recipients);
+            },
+            'text/csv; charset=utf-8',
+            'Export_user_recipient_status_' . date('Y-m-d') . '.csv'
+        );
     }
 
     private function getNewsLetterRecipientsList(): array
@@ -45,14 +48,6 @@ class AdminNewsletter extends \OxidEsales\Eshop\Application\Controller\Admin\Adm
             ->getNewsletterRecipients(
                 ContainerFacade::get(ContextInterface::class)
                     ->getCurrentShopId()
-            );
-    }
-
-    private function setCSVHeader(): void
-    {
-        ContainerFacade::get(HeaderGeneratorBridgeInterface::class)
-            ->generate(
-                'Export_user_recipient_status_' . date('Y-m-d') . '.csv'
             );
     }
 

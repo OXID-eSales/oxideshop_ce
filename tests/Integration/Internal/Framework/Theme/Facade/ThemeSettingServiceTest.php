@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace OxidEsales\EshopCommunity\Tests\Integration\Internal\Framework\Theme\Facade;
 
-use OxidEsales\EshopCommunity\Internal\Framework\Cache\Adapter\TagAwareAdapterFactoryInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Env\EnvUrlFormatter;
 use OxidEsales\EshopCommunity\Internal\Framework\Storage\FileStorageFactoryInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Theme\Configuration\Dao\ThemeConfigurationDaoInterface;
@@ -21,6 +20,7 @@ use OxidEsales\EshopCommunity\Internal\Framework\Theme\Facade\ThemeSettingServic
 use OxidEsales\EshopCommunity\Internal\Transition\Utility\BasicContextInterface;
 use OxidEsales\EshopCommunity\Tests\ContainerTrait;
 use OxidEsales\EshopCommunity\Tests\Integration\IntegrationTestCase;
+use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
 
@@ -36,7 +36,7 @@ final class ThemeSettingServiceTest extends IntegrationTestCase
         $this->setParameter('oxid_esales.theme.active', self::THEME_ID);
         parent::setUp();
 
-        $this->get(TagAwareAdapterFactoryInterface::class)->create(self::SHOP_ID)->clear();
+        $this->get(CacheItemPoolInterface::class)->clear();
     }
 
     public function testGetStringReturnsSavedValue(): void
@@ -85,6 +85,7 @@ final class ThemeSettingServiceTest extends IntegrationTestCase
     public function testGetStringReadsWarmCacheWithoutThemeConfigurationFileInNewContainer(): void
     {
         $this->saveThemeWithSetting('logoFile', 'str', 'logo.png');
+        $this->setParameter('oxid_esales.theme.active', self::THEME_ID);
         $this->get(ThemeSettingServiceInterface::class)->getString('logoFile');
 
         $this->assertFileExists($this->getThemeConfigurationFilePath());

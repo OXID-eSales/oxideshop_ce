@@ -8,6 +8,9 @@
 namespace OxidEsales\EshopCommunity\Application\Model;
 
 use OxidEsales\Eshop\Core\Exception\StandardException;
+use OxidEsales\EshopCommunity\Core\Di\ContainerFacade;
+use OxidEsales\EshopCommunity\Internal\Framework\FileSystem\FileResponseFactoryInterface;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Article files manager.
@@ -317,40 +320,23 @@ class File extends \OxidEsales\Eshop\Core\Model\BaseModel
         }
     }
 
-    /**
-     * returns oxfile__oxfilename for URL usage
-     * converts spec symbols to %xx combination
-     *
-     * @return string
-     */
-    protected function getFilenameForUrl()
+    public function download(): Response
     {
-        return rawurlencode($this->oxfiles__oxfilename->value);
-    }
-
-    /**
-     * Supplies the downloadable file for client and exits
-     */
-    public function download()
-    {
-        $oUtils = \OxidEsales\Eshop\Core\Registry::getUtils();
-        $sFileName = $this->getFilenameForUrl();
-        $sFileLocations = $this->getStoreLocation();
-
         if (!$this->exist() || !$this->isUnderDownloadFolder()) {
-            throw new \OxidEsales\Eshop\Core\Exception\StandardException('EXCEPTION_NOFILE');
+            throw new StandardException('EXCEPTION_NOFILE');
         }
 
-        $oUtils->setHeader("Pragma: public");
-        $oUtils->setHeader("Expires: 0");
-        $oUtils->setHeader("Cache-Control: must-revalidate, post-check=0, pre-check=0, private");
-        $oUtils->setHeader('Content-Disposition: attachment;filename=' . $sFileName);
-        $oUtils->setHeader("Content-Type: application/octet-stream");
-        if ($iFileSize = $this->getSize()) {
-            $oUtils->setHeader("Content-Length: " . $iFileSize);
-        }
-        readfile($sFileLocations);
-        $oUtils->showMessageAndExit(null);
+        $storeLocation = $this->getStoreLocation();
+        $response = ContainerFacade::get(FileResponseFactoryInterface::class)->createStreamed(
+            static function () use ($storeLocation): void {
+                readfile($storeLocation);
+            },
+            'application/octet-stream',
+            $this->oxfiles__oxfilename->value
+        );
+        $response->headers->set('Content-Length', (string) $this->getSize());
+
+        return $response;
     }
 
     /**

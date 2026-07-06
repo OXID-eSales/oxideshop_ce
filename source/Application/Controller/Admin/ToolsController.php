@@ -7,6 +7,9 @@
 
 namespace OxidEsales\EshopCommunity\Application\Controller\Admin;
 
+use OxidEsales\EshopCommunity\Internal\Framework\Http\Exception\AccessDeniedException;
+use OxidEsales\Eshop\Core\Registry;
+
 /**
  * Admin systeminfo manager.
  * Returns template, that arranges two other templates ("delivery_list"
@@ -22,8 +25,8 @@ class ToolsController extends \OxidEsales\Eshop\Application\Controller\Admin\Adm
      */
     public function render()
     {
-        if (\OxidEsales\Eshop\Core\Registry::getConfig()->isDemoShop()) {
-            return \OxidEsales\Eshop\Core\Registry::getUtils()->showMessageAndExit("Access denied !");
+        if (Registry::getConfig()->isDemoShop()) {
+            throw new AccessDeniedException("Access denied!");
         }
 
         parent::render();

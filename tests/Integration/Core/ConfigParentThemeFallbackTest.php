@@ -80,7 +80,7 @@ final class ConfigParentThemeFallbackTest extends IntegrationTestCase
 
     private function installTheme(string $themeId): void
     {
-        $themePath = realpath("$this->fixtureDirectory/shop/source/Application/views/$themeId");
+        $themePath = realpath("$this->fixtureDirectory/vendor/$themeId");
 
         $this->get(ThemeConfigurationInstallerInterface::class)->install($themePath);
     }

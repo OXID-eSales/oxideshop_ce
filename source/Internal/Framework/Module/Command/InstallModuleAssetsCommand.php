@@ -31,7 +31,7 @@ final class InstallModuleAssetsCommand extends Command
     }
 
 
-    protected function configure()
+    protected function configure(): void
     {
         $this->setDescription(
             'Install assets for all modules (symlink or copy to the shop out directory depending on the platform).'

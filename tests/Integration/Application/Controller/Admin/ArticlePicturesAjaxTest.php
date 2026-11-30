@@ -26,7 +26,6 @@ use OxidEsales\EshopCommunity\Tests\ContainerTrait;
 use OxidEsales\EshopCommunity\Tests\Integration\IntegrationTestCase;
 use Symfony\Component\Filesystem\Path;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\HttpFoundation\FileBag;
 use Symfony\Component\HttpFoundation\Request;
 
 final class ArticlePicturesAjaxTest extends IntegrationTestCase
@@ -321,10 +320,7 @@ final class ArticlePicturesAjaxTest extends IntegrationTestCase
     {
         $this->createContainer();
 
-        $request = new Request([], $postParameters, [], [], [], [], null);
-        if (!empty($files)) {
-            $request->files = new FileBag(['uploadedFiles' => $files]);
-        }
+        $request = new Request(request: $postParameters, files: ['uploadedFiles' => $files]);
 
         $this->container->set(Request::class, $request);
         $this->compileContainer();
@@ -341,10 +337,7 @@ final class ArticlePicturesAjaxTest extends IntegrationTestCase
 
         $this->createContainer();
 
-        $request = new Request([], $postParameters, [], [], [], [], null);
-        if (!empty($files)) {
-            $request->files = new FileBag(['uploadedFiles' => $files]);
-        }
+        $request = new Request(request: $postParameters, files: ['uploadedFiles' => $files]);
 
         $mediaUploader = $this->createStub(MediaUploaderInterface::class);
         $mediaUploader

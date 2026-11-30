@@ -35,6 +35,7 @@
 - Theme settings with a changed type get the value from the theme's `config.yaml` on reinstall and the change is logged
 - Logger is available in the bootstrap container
 - `getLogFilePath()` and `getLogLevel()` moved from `ContextInterface` to `BasicContextInterface`
+- Upgrade to Symfony version 8.2
 
 ### Deprecated
 - `ProjectMigrationPathProvider`

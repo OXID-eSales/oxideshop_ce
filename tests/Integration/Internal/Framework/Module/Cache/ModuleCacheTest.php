@@ -61,6 +61,28 @@ final class ModuleCacheTest extends TestCase
         $cache->get('nonExistent');
     }
 
+    public function testInvalidateTagsRemovesTaggedItems(): void
+    {
+        $cache = $this->getModuleCacheService();
+        $cache->put('tagged_key', ['something'], ['test_tag']);
+
+        $cache->invalidateTags(['test_tag']);
+
+        $this->assertFalse($cache->exists('tagged_key'));
+    }
+
+    public function testInvalidateTagsKeepsItemsWithOtherTags(): void
+    {
+        $cache = $this->getModuleCacheService();
+        $cache->put('other_key', ['something'], ['other_tag']);
+        $cache->put('untagged_key', ['something']);
+
+        $cache->invalidateTags(['test_tag']);
+
+        $this->assertTrue($cache->exists('other_key'));
+        $this->assertTrue($cache->exists('untagged_key'));
+    }
+
     private function getModuleCacheService(): ModuleCacheInterface
     {
         return $this->get(ModuleCacheInterface::class);

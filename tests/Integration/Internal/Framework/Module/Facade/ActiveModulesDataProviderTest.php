@@ -250,7 +250,7 @@ final class ActiveModulesDataProviderTest extends IntegrationTestCase
             {
             }
 
-            public function put(string $key, array $data): void
+            public function put(string $key, array $data, array $tags = []): void
             {
                 $this->cache[$key] = $data;
             }
@@ -263,6 +263,11 @@ final class ActiveModulesDataProviderTest extends IntegrationTestCase
             public function exists(string $key): bool
             {
                 return isset($this->cache[$key]);
+            }
+
+            public function invalidateTags(array $tags): void
+            {
+
             }
         };
     }

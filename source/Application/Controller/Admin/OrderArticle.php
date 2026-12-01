@@ -97,11 +97,15 @@ class OrderArticle extends \OxidEsales\Eshop\Application\Controller\Admin\AdminD
     {
         if ($this->_oSearchProduct === null) {
             $this->_oSearchProduct = false;
-            $sSearchArtNum = $this->getSearchProductArtNr();
+            $searchedProductNumber = $this->getSearchProductArtNr();
+            if (!is_string($searchedProductNumber)) {
+                return $this->_oSearchProduct;
+            }
+            $searchedProductNumber = mb_strtolower($searchedProductNumber);
 
-            foreach ($this->getProductList() as $oProduct) {
-                if ($oProduct->oxarticles__oxartnum->value == $sSearchArtNum) {
-                    $this->_oSearchProduct = $oProduct;
+            foreach ($this->getProductList() as $product) {
+                if (mb_strtolower((string) $product->oxarticles__oxartnum->value) === $searchedProductNumber) {
+                    $this->_oSearchProduct = $product;
                     break;
                 }
             }

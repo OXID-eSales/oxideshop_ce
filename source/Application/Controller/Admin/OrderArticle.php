@@ -85,7 +85,9 @@ class OrderArticle extends \OxidEsales\Eshop\Application\Controller\Admin\AdminD
      */
     public function getSearchProductArtNr()
     {
-        return Registry::getRequest()->getRequestEscapedParameter('sSearchArtNum');
+        $articleNumber = Registry::getRequest()->getRequestEscapedParameter('sSearchArtNum');
+
+        return is_string($articleNumber) ? trim($articleNumber) : $articleNumber;
     }
 
     /**
@@ -97,11 +99,15 @@ class OrderArticle extends \OxidEsales\Eshop\Application\Controller\Admin\AdminD
     {
         if ($this->_oSearchProduct === null) {
             $this->_oSearchProduct = false;
-            $sSearchArtNum = $this->getSearchProductArtNr();
+            $searchedProductNumber = $this->getSearchProductArtNr();
+            if (!is_string($searchedProductNumber)) {
+                return $this->_oSearchProduct;
+            }
+            $searchedProductNumber = mb_strtolower($searchedProductNumber);
 
-            foreach ($this->getProductList() as $oProduct) {
-                if ($oProduct->oxarticles__oxartnum->value == $sSearchArtNum) {
-                    $this->_oSearchProduct = $oProduct;
+            foreach ($this->getProductList() as $product) {
+                if (mb_strtolower(trim((string) $product->oxarticles__oxartnum->value)) === $searchedProductNumber) {
+                    $this->_oSearchProduct = $product;
                     break;
                 }
             }
@@ -123,7 +129,7 @@ class OrderArticle extends \OxidEsales\Eshop\Application\Controller\Admin\AdminD
             $db = DatabaseProvider::getDb(DatabaseProvider::FETCH_MODE_ASSOC);
             $tableViewNameGenerator = oxNew(TableViewNameGenerator::class);
             $tableView = $tableViewNameGenerator->getViewName("oxarticles");
-            $query = "select oxid, oxparentid from $tableView where oxartnum = :oxartnum limit 1";
+            $query = "select oxid, oxparentid from $tableView where TRIM(oxartnum) = :oxartnum limit 1";
 
             $result = $db->select($query, [
                 ':oxartnum' => $articleNumber

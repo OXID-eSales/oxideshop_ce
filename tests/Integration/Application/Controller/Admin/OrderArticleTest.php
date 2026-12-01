@@ -15,6 +15,7 @@ use OxidEsales\Eshop\Core\Field;
 use OxidEsales\Eshop\Core\Registry;
 use OxidEsales\Eshop\Core\UtilsObject;
 use OxidEsales\EshopCommunity\Tests\Integration\IntegrationTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 final class OrderArticleTest extends IntegrationTestCase
 {
@@ -31,6 +32,7 @@ final class OrderArticleTest extends IntegrationTestCase
     {
         Registry::getConfig()->setAdminMode(false);
         UtilsObject::getInstance()->resetInstanceCache(Article::class);
+        unset($_POST['sSearchArtNum']);
 
         parent::tearDown();
     }
@@ -45,7 +47,7 @@ final class OrderArticleTest extends IntegrationTestCase
         $orderArticle = new OrderArticle();
         $result = $orderArticle->getMainProduct();
 
-        $this->assertEquals($parentId, $result->getId());
+        $this->assertSame($parentId, $result->getId());
     }
 
     public function testGetMainProductFindsStandaloneArticle(): void
@@ -57,7 +59,7 @@ final class OrderArticleTest extends IntegrationTestCase
         $orderArticle = new OrderArticle();
         $result = $orderArticle->getMainProduct();
 
-        $this->assertEquals($articleId, $result->getId());
+        $this->assertSame($articleId, $result->getId());
     }
 
     public function testGetMainProductReturnsFalseForUnknownArticle(): void
@@ -70,6 +72,53 @@ final class OrderArticleTest extends IntegrationTestCase
         $this->assertFalse($result);
     }
 
+    #[DataProvider('matchingSearchTermDataProvider')]
+    public function testGetSearchProductReturnsVariantForMatchingSearchTerm(string $searchTerm): void
+    {
+        $parentId = $this->createTestArticle('parentProduct');
+        $variantId = $this->createTestArticle($this->testProductNumber, $parentId);
+
+        $this->setRequestParameter('sSearchArtNum', $searchTerm);
+
+        $orderArticle = new OrderArticle();
+        $result = $orderArticle->getSearchProduct();
+
+        $this->assertNotFalse($result);
+        $this->assertSame($variantId, $result->getId());
+    }
+
+    public static function matchingSearchTermDataProvider(): array
+    {
+        return [
+            'mixed case search term' => ['PrOdUcT123'],
+            'trailing space search term' => ['product123 '],
+            'leading space search term' => [' product123'],
+            'surrounding spaces search term' => [' product123 '],
+        ];
+    }
+
+    #[DataProvider('invalidSearchTermDataProvider')]
+    public function testGetSearchProductReturnsFalseForInvalidSearchTerm(mixed $searchTerm): void
+    {
+        if ($searchTerm !== null) {
+            $this->setRequestParameter('sSearchArtNum', $searchTerm);
+        }
+
+        $orderArticle = new OrderArticle();
+        $result = $orderArticle->getSearchProduct();
+
+        $this->assertFalse($result);
+    }
+
+    public static function invalidSearchTermDataProvider(): array
+    {
+        return [
+            'missing search term' => [null],
+            'empty search term' => [''],
+            'array search term' => [['product123']],
+        ];
+    }
+
     private function createTestArticle(string $artNum, string $parentId = ''): string
     {
         $article = oxNew(Article::class);
@@ -80,7 +129,7 @@ final class OrderArticleTest extends IntegrationTestCase
         return $article->getId();
     }
 
-    private function setRequestParameter(string $key, string $value): void
+    private function setRequestParameter(string $key, mixed $value): void
     {
         $_POST[$key] = $value;
     }

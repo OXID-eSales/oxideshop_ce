@@ -30,63 +30,44 @@ class ActiveModulesDataProvider implements ActiveModulesDataProviderInterface
     /** @inheritDoc */
     public function getModuleIds(): array
     {
-        $cacheKey = 'active_module_ids';
-
-        if (!$this->moduleCache->exists($cacheKey)) {
-            $moduleIds = [];
-
-            foreach ($this->getActiveModuleConfigurations() as $moduleConfiguration) {
-                $moduleIds[] = $moduleConfiguration->getId();
-            }
-
-            $this->moduleCache->put($cacheKey, $moduleIds);
-        }
-
-        return $this->moduleCache->get($cacheKey);
+        return $this->moduleCache->get(
+            'active_module_ids',
+            fn (): array => array_map(
+                static fn (ModuleConfiguration $moduleConfiguration): string => $moduleConfiguration->getId(),
+                $this->getActiveModuleConfigurations()
+            )
+        );
     }
 
     /** @inheritDoc */
     public function getModulePaths(): array
     {
-        $cacheKey = 'absolute_module_paths';
-
-        if (!$this->moduleCache->exists($cacheKey)) {
-            $this->moduleCache->put(
-                $cacheKey,
-                $this->collectModulePathsForCaching()
-            );
-        }
-        return $this->moduleCache->get($cacheKey);
+        return $this->moduleCache->get(
+            'absolute_module_paths',
+            fn (): array => $this->collectModulePathsForCaching()
+        );
     }
 
     /** @inheritDoc */
     public function getControllers(): array
     {
-        $cacheKey = 'controllers';
-
-        if (!$this->moduleCache->exists($cacheKey)) {
-            $this->moduleCache->put($cacheKey, $this->collectControllersForCaching());
-        }
-
         return $this->createControllersFromData(
-            $this->moduleCache->get($cacheKey)
+            $this->moduleCache->get(
+                'controllers',
+                fn (): array => $this->collectControllersForCaching()
+            )
         );
     }
 
     /** @inheritDoc */
     public function getClassExtensions(): array
     {
-        $shopId = $this->context->getCurrentShopId();
-        $cacheKey = 'module_class_extensions';
-
-        if (!$this->moduleCache->exists($cacheKey)) {
-            $this->moduleCache->put(
-                $cacheKey,
-                $this->activeClassExtensionChainResolver->getActiveExtensionChain($shopId)->getChain()
-            );
-        }
-
-        return $this->moduleCache->get($cacheKey);
+        return $this->moduleCache->get(
+            'module_class_extensions',
+            fn (): array => $this->activeClassExtensionChainResolver
+                ->getActiveExtensionChain($this->context->getCurrentShopId())
+                ->getChain()
+        );
     }
 
     /** @return array */

@@ -102,17 +102,15 @@ class ModuleSettingService implements ModuleSettingServiceInterface
 
     private function getValue(string $moduleId, string $name): mixed
     {
-        $shopId = $this->context->getCurrentShopId();
-        $cacheKey = $this->getCacheKey($moduleId, $name);
-
-        if (!$this->moduleCache->exists($cacheKey)) {
-            $this->moduleCache->put(
-                $cacheKey,
-                ['value' => $this->moduleConfigurationDao->get($moduleId, $shopId)->getModuleSetting($name)->getValue()]
-            );
-        }
-
-        return $this->moduleCache->get($cacheKey, $shopId)['value'];
+        return $this->moduleCache->get(
+            $this->getCacheKey($moduleId, $name),
+            fn (): array => [
+                'value' => $this->moduleConfigurationDao
+                    ->get($moduleId, $this->context->getCurrentShopId())
+                    ->getModuleSetting($name)
+                    ->getValue(),
+            ]
+        )['value'];
     }
 
     private function getCacheKey(string $moduleId, string $name): string

@@ -66,8 +66,7 @@ final class ActiveModulesDataProviderTest extends IntegrationTestCase
 
     public function testGetModuleIdsUsesCacheIfItExists(): void
     {
-        $cache = $this->getDummyCache();
-        $cache->put('active_module_ids', ['cachedModuleId']);
+        $cache = $this->getDummyCache(['active_module_ids' => ['cachedModuleId']]);
 
         $activeModulesDataProvider = $this->getActiveModulesDataProviderWithCache($cache);
 
@@ -87,10 +86,9 @@ final class ActiveModulesDataProviderTest extends IntegrationTestCase
             $activeModulesDataProvider->getModuleIds()
         );
 
-        $this->assertTrue($cache->exists('active_module_ids'));
         $this->assertSame(
             [$this->activeModuleId],
-            $cache->get('active_module_ids')
+            $cache->get('active_module_ids', fn (): array => ['notFromCache'])
         );
     }
 
@@ -107,8 +105,7 @@ final class ActiveModulesDataProviderTest extends IntegrationTestCase
     #[Group('cache')]
     public function testGetModulePathsUsesCacheIfItExists(): void
     {
-        $cache = $this->getDummyCache();
-        $cache->put('absolute_module_paths', ['moduleId' => 'somePath']);
+        $cache = $this->getDummyCache(['absolute_module_paths' => ['moduleId' => 'somePath']]);
 
         $activeModulesDataProvider = $this->getActiveModulesDataProviderWithCache($cache);
 
@@ -160,14 +157,13 @@ final class ActiveModulesDataProviderTest extends IntegrationTestCase
 
     public function testGetModuleClassExtensionsUsesCacheIfItExists(): void
     {
-        $cache = $this->getDummyCache();
-        $cache->put(
-            'module_class_extensions',
-            [
-                'shopClassCache'        => ['moduleExtensionClassName1'],
-                'anotherShopClassCache' => ['moduleExtensionClassName2'],
-            ]
-        );
+        $cache = $this->getDummyCache([
+            'module_class_extensions' =>
+                [
+                    'shopClassCache'        => ['moduleExtensionClassName1'],
+                    'anotherShopClassCache' => ['moduleExtensionClassName2'],
+                ]
+        ]);
 
         $activeModulesDataProvider = $this->getActiveModulesDataProviderWithCache($cache);
 
@@ -241,33 +237,23 @@ final class ActiveModulesDataProviderTest extends IntegrationTestCase
         );
     }
 
-    private function getDummyCache(): ModuleCacheInterface
+    private function getDummyCache(array $data = []): ModuleCacheInterface
     {
-        return new class implements ModuleCacheInterface {
-            private array $cache;
-
-            public function deleteItem(string $key): void
+        return new class($data) implements ModuleCacheInterface {
+            /**
+             * @param array<string, array> $data
+             */
+            public function __construct(private array $data)
             {
             }
 
-            public function put(string $key, array $data, array $tags = []): void
+            public function get(string $key, callable $callback, array $tags = []): array
             {
-                $this->cache[$key] = $data;
-            }
-
-            public function get(string $key): array
-            {
-                return $this->cache[$key];
-            }
-
-            public function exists(string $key): bool
-            {
-                return isset($this->cache[$key]);
+                return $this->data[$key] ??= $callback();
             }
 
             public function invalidateTags(array $tags): void
             {
-
             }
         };
     }

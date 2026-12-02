@@ -10,10 +10,10 @@ declare(strict_types=1);
 namespace OxidEsales\EshopCommunity\Tests\Integration\Internal\Framework\Cache;
 
 use OxidEsales\EshopCommunity\Internal\Framework\Cache\ShopCacheCleanerInterface;
-use OxidEsales\EshopCommunity\Internal\Framework\Module\Cache\ModuleCacheInterface;
 use OxidEsales\EshopCommunity\Tests\ContainerTrait;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Psr\Cache\CacheItemPoolInterface;
 
 #[Group('cache')]
 final class ShopCacheFacadeTest extends TestCase
@@ -22,24 +22,11 @@ final class ShopCacheFacadeTest extends TestCase
 
     public function testDeleteShopRelatedCache(): void
     {
-        $moduleCache = $this->getModuleCache();
-        $moduleCache->put('test', ['something']);
+        $cachePool = $this->get(CacheItemPoolInterface::class);
+        $cachePool->save($cachePool->getItem('test')->set(['something']));
 
-        $shopPool = $this->getShopCacheCleaner();
-        $shopPool->clear(1);
+        $this->get(ShopCacheCleanerInterface::class)->clear(1);
 
-        $this->assertFalse(
-            $moduleCache->exists('test')
-        );
-    }
-
-    private function getShopCacheCleaner(): ShopCacheCleanerInterface
-    {
-        return $this->get(ShopCacheCleanerInterface::class);
-    }
-
-    private function getModuleCache(): ModuleCacheInterface
-    {
-        return $this->get(ModuleCacheInterface::class);
+        $this->assertFalse($cachePool->hasItem('test'));
     }
 }

@@ -8,79 +8,65 @@
 declare(strict_types=1);
 
 namespace OxidEsales\EshopCommunity\Tests\Integration\Internal\Framework\Module\Cache;
-
-use OxidEsales\EshopCommunity\Internal\Framework\Module\Cache\CacheNotFoundException;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Cache\ModuleCacheInterface;
 use OxidEsales\EshopCommunity\Tests\ContainerTrait;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Psr\Cache\CacheItemPoolInterface;
 
 #[Group('cache')]
 final class ModuleCacheTest extends TestCase
 {
     use ContainerTrait;
 
-    public function testPut(): void
+    public function setUp(): void
     {
-        $cache = $this->getModuleCacheService();
-        $cache->put('test', ['something']);
+        parent::setUp();
+
+        $this->get(CacheItemPoolInterface::class)->clear();
+    }
+
+    public function testGetComputesValueOnCacheMiss(): void
+    {
+        $value = $this->getModuleCacheService()->get('test', fn (): array => ['something']);
 
         $this->assertEquals(
             ['something'],
-            $cache->get('test')
+            $value
         );
     }
 
-    public function testExists(): void
+    public function testGetReturnsCachedValueWithoutCallingCallbackAgain(): void
     {
         $cache = $this->getModuleCacheService();
-        $cache->put('test', ['something']);
+        $cache->get('test', fn (): array => ['something']);
 
-        $this->assertTrue(
-            $cache->exists('test')
+        $this->assertSame(
+            ['something'], $cache->get('test', fn (): array => ['other-thing'])
         );
-    }
-
-    public function testInvalidate(): void
-    {
-        $cache = $this->getModuleCacheService();
-        $cache->put('test_key', ['something']);
-
-        $cache->deleteItem('test_key');
-
-        $this->assertFalse(
-            $cache->exists('test_key')
-        );
-    }
-
-    public function testGetNotExistentCache(): void
-    {
-        $cache = $this->getModuleCacheService();
-
-        $this->expectException(CacheNotFoundException::class);
-        $cache->get('nonExistent');
     }
 
     public function testInvalidateTagsRemovesTaggedItems(): void
     {
         $cache = $this->getModuleCacheService();
-        $cache->put('tagged_key', ['something'], ['test_tag']);
+        $cache->get('test', fn (): array => ['something'], ['tag']);
 
-        $cache->invalidateTags(['test_tag']);
+        $cache->invalidateTags(['tag']);
 
-        $this->assertFalse($cache->exists('tagged_key'));
+        $this->assertSame(
+            ['second'], $cache->get('test', fn (): array => ['second'])
+        );
     }
 
     public function testInvalidateTagsKeepsItemsWithOtherTags(): void
     {
         $cache = $this->getModuleCacheService();
-        $cache->put('other_key', ['something'], ['other_tag']);
-        $cache->put('untagged_key', ['something']);
+        $cache->get('other', fn (): array => ['first'], ['tag']);
+        $cache->get('untagged', fn (): array => ['first']);
 
         $cache->invalidateTags(['test_tag']);
-
-        $this->assertTrue($cache->exists('other_key'));
-        $this->assertTrue($cache->exists('untagged_key'));
+        $this->assertSame(['first'], $cache->get('other', fn (): array => ['second']));
+        $this->assertSame(['first'], $cache->get('untagged', fn (): array => ['second']));
     }
 
     private function getModuleCacheService(): ModuleCacheInterface

@@ -9,16 +9,14 @@ namespace OxidEsales\EshopCommunity\Internal\Framework\Module\Cache;
 
 interface ModuleCacheInterface
 {
-    public function deleteItem(string $key): void;
-
     /**
+     * Returns the cached data for the key. On a cache miss, the callback computes the data,
+     * which is then stored with the given tags.
+     *
+     * @param callable(): array $callback
      * @param string[] $tags
      */
-    public function put(string $key, array $data, array $tags = []): void;
-
-    public function get(string $key): array;
-
-    public function exists(string $key): bool;
+    public function get(string $key, callable $callback, array $tags = []): array;
 
     /**
      * @param string[] $tags

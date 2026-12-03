@@ -33,7 +33,7 @@
   - `Config::getConfigParam()` no longer returns theme settings, use `ThemeSettingServiceInterface` instead
 - `ThemeActivatedEvent` moved from namespace `Internal\Framework\Theme\Event` to `Internal\Framework\Theme\Activation\Event`
 - The shop runs on HTTPS only, the HTTP/HTTPS switching logic has been removed
-  - Cookies set via `UtilsServer::setOxCookie()` always get the `secure` flag
+  - Cookies set via `UtilsServer::setOxCookie()` always get the `secure` flag, so the session is lost without an error when the shop is accessed via HTTP, and there is no redirect to HTTPS anymore
   - View IDs no longer contain the `|ssl` suffix, view cache keys change once after the update
   - `Session::isSidNeeded()` no longer forces the session ID into URLs when the protocol changes
   - `SystemRequirements::checkModRewrite()` checks the shop URL only once
@@ -86,9 +86,9 @@
   - Redirects to HTTPS on the admin login page, for the autologin cookie and on the payment page (`sslredirect` request parameter)
   - Special SSL detection for Profihost (`HTTP_X_FORWARDED_SERVER`)
   - The `$ssl` parameter of `Config::getOutUrl()`, `Config::getUrl()`, `Config::getImageUrl()`, `Config::getPictureUrl()`, `Config::getTemplateUrl()`, `Config::getResourceUrl()`, `Config::getShopUrlByLanguage()`, `ViewConfig::getImageUrl()`, `PictureHandler::getPicUrl()`, `PictureHandler::getProductPicUrl()` and `PictureHandler::getPictureInfo()`, the following parameters move one position forward
-  - The `$blToSession` and `$blSecure` parameters of `UtilsServer::setOxCookie()`
+  - The `$blToSession` and `$blSecure` parameters of `UtilsServer::setOxCookie()`, `$blHttpOnly` moves two positions forward, existing calls that pass positional arguments must be adapted
   - `UtilsUrl::getCurrentUrl()`
-  - The `$imageDirNoSSL` parameter of `Email::includeImages()`
+  - The `$imageDirNoSSL` parameter of `Email::includeImages()`, the following parameters move one position forward
   - The `SSLAltImageUrl` view variable of `ArticleDetails`
   - The `aLanguageSSLURLs` and `sMallSSLShopURL` config parameters, use `aLanguageURLs` and `sMallShopURL` instead
   - The `basesslurl` view data and the `$_aLanguagesSslUrls` property of `LanguageMain` (admin "Base SSL URL" field)

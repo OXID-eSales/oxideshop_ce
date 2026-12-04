@@ -57,7 +57,7 @@ final class ThemeActivateCommandTest extends IntegrationTestCase
     {
         $otherThemeId = 'otherTheme';
         $this->get(ThemeConfigurationInstallerInterface::class)->install(
-            "$this->fixtureDirectory/shop/source/Application/views/$otherThemeId"
+            "$this->fixtureDirectory/vendor/$otherThemeId"
         );
         $commandTester = $this->createCommandTester();
         $commandTester->execute(['theme-id' => $this->themeId]);
@@ -82,7 +82,7 @@ final class ThemeActivateCommandTest extends IntegrationTestCase
     {
         $incompatibleThemeId = 'incompatibleChildTheme';
         $this->get(ThemeConfigurationInstallerInterface::class)->install(
-            "$this->fixtureDirectory/shop/source/Application/views/$incompatibleThemeId"
+            "$this->fixtureDirectory/vendor/$incompatibleThemeId"
         );
 
         $commandTester = $this->createCommandTester();
@@ -96,7 +96,7 @@ final class ThemeActivateCommandTest extends IntegrationTestCase
     {
         $selfReferencingThemeId = 'selfReferencingTheme';
         $this->get(ThemeConfigurationInstallerInterface::class)->install(
-            "$this->fixtureDirectory/shop/source/Application/views/$selfReferencingThemeId"
+            "$this->fixtureDirectory/vendor/$selfReferencingThemeId"
         );
 
         $commandTester = $this->createCommandTester();
@@ -118,10 +118,8 @@ final class ThemeActivateCommandTest extends IntegrationTestCase
 
     private function setShopFixtures(): void
     {
-        $this->setParameter('oxid_esales.shop_source_directory', "$this->fixtureDirectory/shop/source/");
-
         $this->get(ThemeConfigurationInstallerInterface::class)->install(
-            "$this->fixtureDirectory/shop/source/Application/views/$this->themeId"
+            "$this->fixtureDirectory/vendor/$this->themeId"
         );
     }
 

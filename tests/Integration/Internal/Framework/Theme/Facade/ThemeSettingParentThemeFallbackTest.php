@@ -31,7 +31,6 @@ final class ThemeSettingParentThemeFallbackTest extends IntegrationTestCase
         parent::setUp();
 
         $this->setParameter('oxid_esales.theme.active', self::CHILD_THEME_ID);
-        $this->setParameter('oxid_esales.shop_source_directory', "$this->fixtureDirectory/shop/source/");
 
         $this->installTheme(self::PARENT_THEME_ID);
         $this->installTheme(self::CHILD_THEME_ID);
@@ -69,7 +68,7 @@ final class ThemeSettingParentThemeFallbackTest extends IntegrationTestCase
 
     private function installTheme(string $themeId): void
     {
-        $themePath = realpath("$this->fixtureDirectory/shop/source/Application/views/$themeId");
+        $themePath = realpath("$this->fixtureDirectory/vendor/$themeId");
 
         $this->get(ThemeConfigurationInstallerInterface::class)->install($themePath);
     }

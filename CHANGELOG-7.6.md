@@ -1,5 +1,10 @@
 # Change Log for OXID eShop Community Edition Core Component
 
+## v7.6.2 - Unreleased
+
+### Changed
+- Update phpmailer
+
 ## v7.6.1 - 2026-11-26
 
 ### Changed

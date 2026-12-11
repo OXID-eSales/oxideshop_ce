@@ -191,7 +191,7 @@ final class HttpKernelServiceTest extends IntegrationTestCase
             'access denied' => [AccessDeniedException::class, [], LogLevel::INFO],
             'file type not allowed' => [FileTypeNotAllowedException::class, [], LogLevel::WARNING],
             'too many requests' => [TooManyRequestsHttpException::class, [], LogLevel::INFO],
-            'method not allowed' => [MethodNotAllowedHttpException::class, [['GET']], LogLevel::ERROR],
+            'method not allowed' => [MethodNotAllowedHttpException::class, [['GET']], LogLevel::WARNING],
             'server error' => [RuntimeException::class, [], LogLevel::CRITICAL],
         ];
     }

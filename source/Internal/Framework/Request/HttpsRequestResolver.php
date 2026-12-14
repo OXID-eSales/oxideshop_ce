@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * @deprecated will be removed in v8.0.
+ * @deprecated
  */
 readonly class HttpsRequestResolver implements HttpsRequestResolverInterface
 {

@@ -408,7 +408,7 @@ class ViewConfig extends \OxidEsales\Eshop\Core\Base
     /**
      * Returns shops self ssl link
      *
-     * @deprecated will be removed in v8.0, use getSelfLink() instead.
+     * @deprecated
      *
      * @return string
      */
@@ -465,7 +465,7 @@ class ViewConfig extends \OxidEsales\Eshop\Core\Base
     /**
      * Returns shops action link
      *
-     * @deprecated will be removed in v8.0, use getSelfLink() instead.
+     * @deprecated
      *
      * @return string
      */
@@ -622,7 +622,7 @@ class ViewConfig extends \OxidEsales\Eshop\Core\Base
      * Returns image url
      *
      * @param string $sFile Image file name
-     * @param bool   $bSsl  Whether to force SSL, @deprecated will be removed in v8.0
+     * @param bool   $bSsl  Whether to force SSL, @deprecated
      *
      * @return string
      */
@@ -641,7 +641,7 @@ class ViewConfig extends \OxidEsales\Eshop\Core\Base
     /**
      * Returns non ssl image url
      *
-     * @deprecated will be removed in v8.0, use getImageUrl() instead.
+     * @deprecated
      *
      * @return string
      */
@@ -703,7 +703,7 @@ class ViewConfig extends \OxidEsales\Eshop\Core\Base
     /**
      * Returns ssl mode (on/off)
      *
-     * @deprecated will be removed in v8.0.
+     * @deprecated
      *
      * @return string
      */

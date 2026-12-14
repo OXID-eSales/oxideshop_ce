@@ -433,7 +433,7 @@ class UtilsUrl extends \OxidEsales\Eshop\Core\Base
     /**
      * Return current url.
      *
-     * @deprecated will be removed in v8.0.
+     * @deprecated
      *
      * @return string
      */

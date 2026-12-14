@@ -141,7 +141,7 @@ class BasketItem extends \OxidEsales\Eshop\Core\Base
     /**
      * Image NON SSL url
      *
-     * @deprecated will be removed in v8.0.
+     * @deprecated
      *
      * @var string
      */
@@ -150,7 +150,7 @@ class BasketItem extends \OxidEsales\Eshop\Core\Base
     /**
      * Image SSL url
      *
-     * @deprecated will be removed in v8.0.
+     * @deprecated
      *
      * @var string
      */

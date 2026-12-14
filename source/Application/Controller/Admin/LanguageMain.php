@@ -33,7 +33,7 @@ class LanguageMain extends \OxidEsales\Eshop\Application\Controller\Admin\AdminD
     /**
      * Current shop base languages base urls
      *
-     * @deprecated will be removed in v8.0.
+     * @deprecated
      *
      * @var array
      */
@@ -42,7 +42,7 @@ class LanguageMain extends \OxidEsales\Eshop\Application\Controller\Admin\AdminD
     /**
      * Current shop base languages base ssl urls
      *
-     * @deprecated will be removed in v8.0.
+     * @deprecated
      *
      * @var array
      */

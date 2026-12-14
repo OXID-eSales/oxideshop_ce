@@ -65,12 +65,4 @@ final class Acceptance extends Module
         $module->dumpProjectConfigurations();
         $this->getModule(Oxideshop::class)->clearShopCache();
     }
-
-    public function restoreProjectConfigurations(): void
-    {
-        $module = $this->getModule(ProjectConfiguration::class);
-        $module->_resetConfig();
-        $module->dumpProjectConfigurations();
-        $this->getModule(Oxideshop::class)->clearShopCache();
-    }
 }

@@ -25,11 +25,6 @@ final class ProductPicturesCest
     private string $image2 = 'media/product/image_2.webp';
     private string $image3 = 'media/product/image_3.webp';
 
-    public function _after(AcceptanceTester $I): void
-    {
-        $I->restoreProjectConfigurations();
-    }
-
     public function uploadSingleImage(AcceptanceTester $I): void
     {
         $I->wantToTest('uploading a single valid image to a product');

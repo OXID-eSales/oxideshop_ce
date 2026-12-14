@@ -500,9 +500,6 @@ final class CheckoutProcessCest
 
         $I->expect('to submit order without errors');
         $orderSubmitPage->submitOrderSuccessfully();
-
-        $I->amGoingTo('do cleanup');
-        $I->restoreProjectConfigurations();
     }
 
     public function checkAttributesInBasket(AcceptanceTester $I): void

@@ -82,9 +82,6 @@ final class SessionHandlingCest
             ->openUserAccountPage()
             ->seePageOpened()
             ->seeLoginForm();
-
-        $I->amGoingTo('do cleanup');
-        $I->restoreProjectConfigurations();
     }
 
     public function userSessionAfterPasswordChange(AcceptanceTester $I): void

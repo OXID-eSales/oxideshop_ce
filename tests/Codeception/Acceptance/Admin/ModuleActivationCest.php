@@ -63,8 +63,6 @@ final class ModuleActivationCest
         $I->dontSeeElement('#module_deactivate');
         $I->dontSeeElement('#module_activate');
         $I->seeText(Translator::translate('MODULE_ACTIVATION_NOT_POSSIBLE_IN_DEMOMODE'));
-
-        $I->restoreProjectConfigurations();
     }
 
     private function openModuleOverview(AcceptanceTester $I): void

@@ -9,13 +9,14 @@ declare(strict_types=1);
 
 namespace OxidEsales\EshopCommunity\Tests;
 
-use org\bovigo\vfs\vfsStream;
 use OxidEsales\EshopCommunity\Internal\Framework\DIContainer\ContainerBuilder;
 use OxidEsales\EshopCommunity\Internal\Transition\Utility\BasicContextInterface;
 use OxidEsales\EshopCommunity\Internal\Transition\Utility\ContextInterface;
 use OxidEsales\EshopCommunity\Tests\Unit\Internal\BasicContextStub;
 use OxidEsales\EshopCommunity\Tests\Unit\Internal\ContextStub;
 use Symfony\Component\DependencyInjection\ContainerBuilder as SymfonyContainerBuilder;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Filesystem\Path;
 
 /**
  * @internal
@@ -27,9 +28,11 @@ class TestContainerFactory
      */
     private $context;
 
+    private string $projectConfigurationDirectory;
+
     public function __construct()
     {
-        $this->prepareVFS();
+        $this->projectConfigurationDirectory = $this->createProjectConfigurationDirectory();
         $this->context = $this->getContextStub();
     }
 
@@ -78,14 +81,17 @@ class TestContainerFactory
         return $context;
     }
 
-    private function prepareVFS(): void
+    private function createProjectConfigurationDirectory(): string
     {
-        $vfsStreamDirectory = vfsStream::setup('configuration');
-        vfsStream::create([], $vfsStreamDirectory);
+        $directory = Path::join(sys_get_temp_dir(), uniqid('oxid-test-configuration-', true));
+        (new Filesystem())->mkdir($directory);
+        register_shutdown_function(fn() => (new Filesystem())->remove($directory));
+
+        return $directory;
     }
 
-    private function getTestProjectConfigurationDirectory(): string
+    public function getTestProjectConfigurationDirectory(): string
     {
-        return vfsStream::url('configuration/');
+        return $this->projectConfigurationDirectory . '/';
     }
 }

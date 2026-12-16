@@ -187,13 +187,13 @@ final class OrderControllerTest extends IntegrationTestCase
     private function injectLoggerMockIntoContainer(LoggerInterface $logger): void
     {
         $this->createContainer();
-        $this->useNonVfsProjectConfigurationDirectory();
+        $this->useShopProjectConfigurationDirectory();
         $this->container->set(LoggerInterface::class, $logger);
         $this->container->autowire(LoggerInterface::class, LoggerInterface::class);
         $this->attachContainerToContainerFactory();
     }
 
-    private function useNonVfsProjectConfigurationDirectory(): void
+    private function useShopProjectConfigurationDirectory(): void
     {
         $this->container->get(ContextInterface::class)
             ->setProjectConfigurationDirectory(

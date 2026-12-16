@@ -9,10 +9,9 @@ declare(strict_types=1);
 
 namespace OxidEsales\EshopCommunity\Tests\Unit\Internal\Framework\Templating\Locator;
 
-use org\bovigo\vfs\vfsStream;
-use org\bovigo\vfs\vfsStreamDirectory;
 use OxidEsales\EshopCommunity\Internal\Framework\Templating\Locator\EditionMenuFileLocator;
 use OxidEsales\EshopCommunity\Internal\Framework\Theme\Bridge\AdminThemeBridgeInterface;
+use OxidEsales\EshopCommunity\Tests\TemporaryDirectoryTrait;
 use OxidEsales\EshopCommunity\Tests\Unit\Internal\BasicContextStub;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -20,7 +19,9 @@ use Symfony\Component\Filesystem\Filesystem;
 
 final class EditionMenuFileLocatorTest extends TestCase
 {
-    private vfsStreamDirectory $vfsStreamDirectory;
+    use TemporaryDirectoryTrait;
+
+    private string $rootDirectory;
 
     #[DataProvider('dataProviderTestLocate')]
     public function testLocate($edition)
@@ -32,7 +33,7 @@ final class EditionMenuFileLocatorTest extends TestCase
             new Filesystem()
         );
 
-        $expectedPath = $this->vfsStreamDirectory->url() .
+        $expectedPath = $this->rootDirectory .
             '/testSourcePath' .
             $edition .
             '/Application/views/admin/menu.xml';
@@ -60,9 +61,9 @@ final class EditionMenuFileLocatorTest extends TestCase
     {
         $context = new BasicContextStub();
         $context->setEdition($edition);
-        $context->setSourcePath($this->vfsStreamDirectory->url() . '/testSourcePathCE');
-        $context->setProfessionalEditionRootPath($this->vfsStreamDirectory->url() . '/testSourcePathPE');
-        $context->setEnterpriseEditionRootPath($this->vfsStreamDirectory->url() . '/testSourcePathEE');
+        $context->setSourcePath($this->rootDirectory . '/testSourcePathCE');
+        $context->setProfessionalEditionRootPath($this->rootDirectory . '/testSourcePathPE');
+        $context->setEnterpriseEditionRootPath($this->rootDirectory . '/testSourcePathEE');
 
         return $context;
     }
@@ -81,6 +82,6 @@ final class EditionMenuFileLocatorTest extends TestCase
                 ]
             ]
         ];
-        $this->vfsStreamDirectory = vfsStream::setup('root', null, $structure);
+        $this->rootDirectory = $this->createTemporaryDirectory($structure);
     }
 }

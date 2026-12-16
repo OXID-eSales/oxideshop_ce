@@ -9,10 +9,9 @@ declare(strict_types=1);
 
 namespace OxidEsales\EshopCommunity\Tests\Unit\Internal\Framework\FileSystem;
 
-use org\bovigo\vfs\vfsStream;
-use org\bovigo\vfs\vfsStreamDirectory;
 use OxidEsales\EshopCommunity\Internal\Framework\FileSystem\MasterImageHandler;
 use OxidEsales\EshopCommunity\Internal\Transition\Utility\ContextInterface;
+use OxidEsales\EshopCommunity\Tests\TemporaryDirectoryTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
@@ -20,8 +19,9 @@ use Symfony\Component\Filesystem\Path;
 
 class MasterImageHandlerTest extends TestCase
 {
-    /** @var vfsStreamDirectory */
-    private $rootDir;
+    use TemporaryDirectoryTrait;
+
+    private string $rootDir;
     /** @var MasterImageHandler */
     private $imageHandler;
 
@@ -38,10 +38,10 @@ class MasterImageHandlerTest extends TestCase
         $destinationDirectory = 'dir1/dir2';
 
         $this->imageHandler->copy(
-            Path::join($this->rootDir->url(), 'tmp/test-1.jpg'),
+            Path::join($this->rootDir, 'tmp/test-1.jpg'),
             "$destinationDirectory/test.jpg"
         );
-        $directoryPermissions = $this->rootDir->getChild("shop-source-path/$destinationDirectory")->getPermissions();
+        $directoryPermissions = fileperms(Path::join($this->rootDir, "shop-source-path/$destinationDirectory")) & 0777;
 
         $this->assertSame(0744, $directoryPermissions);
     }
@@ -51,10 +51,10 @@ class MasterImageHandlerTest extends TestCase
         $destinationFile = 'test.jpg';
 
         $this->imageHandler->copy(
-            Path::join($this->rootDir->url(), '/tmp/test-1.jpg'),
+            Path::join($this->rootDir, '/tmp/test-1.jpg'),
             $destinationFile
         );
-        $filePermissions = $this->rootDir->getChild("shop-source-path/$destinationFile")->getPermissions();
+        $filePermissions = fileperms(Path::join($this->rootDir, "shop-source-path/$destinationFile")) & 0777;
 
         $this->assertSame(0644, $filePermissions);
     }
@@ -64,14 +64,14 @@ class MasterImageHandlerTest extends TestCase
         $destinationFile = 'test.jpg';
 
         $this->imageHandler->copy(
-            Path::join($this->rootDir->url(), '/tmp/test-1.jpg'),
+            Path::join($this->rootDir, '/tmp/test-1.jpg'),
             $destinationFile
         );
         $this->imageHandler->copy(
-            Path::join($this->rootDir->url(), '/tmp/test-2.jpg'),
+            Path::join($this->rootDir, '/tmp/test-2.jpg'),
             $destinationFile
         );
-        $fileContent = $this->rootDir->getChild("shop-source-path/$destinationFile")->getContent();
+        $fileContent = file_get_contents(Path::join($this->rootDir, "shop-source-path/$destinationFile"));
 
         $this->assertSame('test-content-2', $fileContent);
     }
@@ -83,7 +83,7 @@ class MasterImageHandlerTest extends TestCase
         $this->expectException(IOException::class);
 
         $this->imageHandler->upload(
-            Path::join($this->rootDir->url(), $sourceFile),
+            Path::join($this->rootDir, $sourceFile),
             'test.jpg'
         );
     }
@@ -91,11 +91,11 @@ class MasterImageHandlerTest extends TestCase
     public function testRemove(): void
     {
         $existingFile = 'shop-file.jpg';
-        $this->assertTrue($this->rootDir->hasChild("shop-source-path/$existingFile"));
+        $this->assertTrue(file_exists(Path::join($this->rootDir, "shop-source-path/$existingFile")));
 
         $this->imageHandler->remove($existingFile);
 
-        $this->assertFalse($this->rootDir->hasChild("shop-source-path/$existingFile"));
+        $this->assertFalse(file_exists(Path::join($this->rootDir, "shop-source-path/$existingFile")));
     }
 
     public function testExistsWithMissingFile(): void
@@ -127,14 +127,13 @@ class MasterImageHandlerTest extends TestCase
                 'shop-file.jpg' => 'shop-content',
             ],
         ];
-        $this->rootDir = vfsStream::setup('root', 0777);
-        vfsStream::create($directoryStructure, $this->rootDir);
+        $this->rootDir = $this->createTemporaryDirectory($directoryStructure);
     }
 
     private function initImageHandler(): void
     {
         $contextStub = $this->createStub(ContextInterface::class);
-        $contextStub->method('getSourcePath')->willReturn(vfsStream::url('root/shop-source-path'));
+        $contextStub->method('getSourcePath')->willReturn(Path::join($this->rootDir, 'shop-source-path'));
         $this->imageHandler = new MasterImageHandler(
             new Filesystem(),
             $contextStub

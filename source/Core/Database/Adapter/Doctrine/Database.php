@@ -960,7 +960,7 @@ class Database implements DatabaseInterface
                 $message = $exception->errorInfo[2];
 
                 /** In case the original code (int) cannot be recovered, code is set to 0 */
-                if (!is_integer($code)) {
+                if (!is_int($code)) {
                     $code = 0;
                 }
 

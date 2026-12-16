@@ -10,7 +10,6 @@ declare(strict_types=1);
 namespace OxidEsales\EshopCommunity\Tests\Integration\Internal\Container;
 
 use Monolog\Logger;
-use org\bovigo\vfs\vfsStream;
 use OxidEsales\EshopCommunity\Internal\Container\ContainerFactory;
 use OxidEsales\EshopCommunity\Internal\Framework\DIContainer\Dao\ProjectYamlDao;
 use OxidEsales\EshopCommunity\Internal\Framework\DIContainer\Dao\ProjectYamlDaoInterface;
@@ -24,6 +23,8 @@ use Psr\Container\NotFoundExceptionInterface;
 use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Filesystem\Path;
 
 final class ContainerTest extends IntegrationTestCase
 {
@@ -58,8 +59,9 @@ final class ContainerTest extends IntegrationTestCase
     #[DoesNotPerformAssertions]
     public function testAllServicesAreCorrectlyConfigured(): void
     {
-        $testContainer = (new TestContainerFactory())->create();
-        $this->generateShopConfigurationStubForVfs();
+        $testContainerFactory = new TestContainerFactory();
+        $testContainer = $testContainerFactory->create();
+        $this->generateShopConfigurationStub($testContainerFactory->getTestProjectConfigurationDirectory());
         $testContainer->compile(true);
         foreach ($testContainer->getDefinitions() as $key => $definition) {
             if ($definition->isPublic()) {
@@ -151,16 +153,8 @@ final class ContainerTest extends IntegrationTestCase
         );
     }
 
-    private function generateShopConfigurationStubForVfs(): void
+    private function generateShopConfigurationStub(string $projectConfigurationDirectory): void
     {
-        vfsStream::setup(
-            'configuration',
-            null,
-            [
-                'shops' => [
-                    '1' => [],
-                ],
-            ]
-        );
+        (new Filesystem())->mkdir(Path::join($projectConfigurationDirectory, 'shops', '1'));
     }
 }

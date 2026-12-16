@@ -7,6 +7,7 @@
 - Community and project migrations are registered as tagged `oxid_esales.migration_path_provider` services (`CommunityEditionMigrationPathProvider`, `ProjectMigrationPathProvider`)
 - `MigrationsNotFoundException`
 - `--force` option for `oe:theme:activate` to activate an already active theme again
+- PHP v8.6 support
 
 ### Changed
 - `MigrationExecutor` no longer uses `oxid-esales/oxideshop-doctrine-migration-wrapper` internally

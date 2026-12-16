@@ -20,6 +20,8 @@ on:
           - 'PHP8.4/MySQL8.4'
           - 'PHP8.5/MySQL8.0'
           - 'PHP8.5/MySQL8.4'
+          - 'PHP8.6/MySQL8.0'
+          - 'PHP8.6/MySQL8.4'
         default: 'PHP8.5/MySQL8.4'
       custom_testplan:
         type: string
@@ -55,6 +57,8 @@ jobs:
             "PHP8.4/MySQL8.4") LIMIT='~/defaults/php8.4_mysql8.4_only.yaml,' ;;
             "PHP8.5/MySQL8.0") LIMIT='~/defaults/php8.5_mysql8.0_only.yaml,' ;;
             "PHP8.5/MySQL8.4") LIMIT='~/defaults/php8.5_mysql8.4_only.yaml,' ;;
+            "PHP8.6/MySQL8.0") LIMIT='~/defaults/php8.6_mysql8.0_only.yaml,' ;;
+            "PHP8.6/MySQL8.4") LIMIT='~/defaults/php8.6_mysql8.4_only.yaml,' ;;
             *) echo "Illegal choice, fix the workflow"
               exit 1
               ;;

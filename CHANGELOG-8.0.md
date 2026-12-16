@@ -20,6 +20,7 @@
   - `ViewConfig::getThemeSettings()` to read theme settings in templates
   - `ThemeConfigurationChangedEvent`
 - `AdminUiDirectoryResolverInterface`, `AdminUiFileLocatorInterface` and DI tag `oxid_esales.admin_ui.directory_provider` to read and extend the admin UI
+- PHP v8.6 support
 
 ### Changed
 - `RandomTokenGenerator` enforces a minimum token length of eight characters

@@ -438,7 +438,7 @@ class Payment extends \OxidEsales\Eshop\Core\Model\MultiLanguageModel
 
         $mxValidationResult = \OxidEsales\Eshop\Core\Registry::getInputValidator()->validatePaymentInputData($this->oxpayments__oxid->value, $aDynValue);
 
-        if (is_integer($mxValidationResult)) {
+        if (is_int($mxValidationResult)) {
             $this->_iPaymentError = $mxValidationResult;
 
             return false;

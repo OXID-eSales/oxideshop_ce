@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OxidEsales\EshopCommunity\Internal\Framework\Module\Facade;
 
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Cache\ModuleCacheInterface;
+use OxidEsales\EshopCommunity\Internal\Framework\Module\Cache\ModuleCacheTag;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\Dao\ModuleConfigurationDaoInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\DataObject\ModuleConfiguration;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Path\ModulePathResolverInterface;
@@ -35,7 +36,8 @@ class ActiveModulesDataProvider implements ActiveModulesDataProviderInterface
             fn (): array => array_map(
                 static fn (ModuleConfiguration $moduleConfiguration): string => $moduleConfiguration->getId(),
                 $this->getActiveModuleConfigurations()
-            )
+            ),
+            [ModuleCacheTag::ALL_MODULES]
         );
     }
 
@@ -44,7 +46,8 @@ class ActiveModulesDataProvider implements ActiveModulesDataProviderInterface
     {
         return $this->moduleCache->get(
             'absolute_module_paths',
-            fn (): array => $this->collectModulePathsForCaching()
+            fn (): array => $this->collectModulePathsForCaching(),
+            [ModuleCacheTag::ALL_MODULES]
         );
     }
 
@@ -54,7 +57,8 @@ class ActiveModulesDataProvider implements ActiveModulesDataProviderInterface
         return $this->createControllersFromData(
             $this->moduleCache->get(
                 'controllers',
-                fn (): array => $this->collectControllersForCaching()
+                fn (): array => $this->collectControllersForCaching(),
+                [ModuleCacheTag::ALL_MODULES]
             )
         );
     }
@@ -66,7 +70,8 @@ class ActiveModulesDataProvider implements ActiveModulesDataProviderInterface
             'module_class_extensions',
             fn (): array => $this->activeClassExtensionChainResolver
                 ->getActiveExtensionChain($this->context->getCurrentShopId())
-                ->getChain()
+                ->getChain(),
+            [ModuleCacheTag::ALL_MODULES]
         );
     }
 

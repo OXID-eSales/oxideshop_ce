@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace OxidEsales\EshopCommunity\Tests\Integration\Internal\Framework\Module\Facade;
 
+use OxidEsales\EshopCommunity\Internal\Framework\Module\Cache\ModuleCacheInterface;
+use OxidEsales\EshopCommunity\Internal\Framework\Module\Cache\ModuleCacheTag;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\Dao\ModuleConfigurationDaoInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\Dao\ShopConfigurationDaoInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\DataObject\ModuleConfiguration;
@@ -98,6 +100,25 @@ final class ModuleSettingServiceTest extends IntegrationTestCase
     {
         $this->assertFalse($this->settingFacade->exists('nonExistent', $this->testModuleId));
         $this->assertTrue($this->settingFacade->exists('stringSetting', $this->testModuleId));
+    }
+
+    public function testSettingsAreTaggedWithModuleId(): void
+    {
+        $value = (string) $this->settingFacade->getString('stringSetting', $this->testModuleId);
+
+        /** @var ModuleCacheInterface $cache */
+        $cache = $this->get(ModuleCacheInterface::class);
+        $cacheKey = $this->testModuleId . '-setting-stringSetting';
+        $moduleTag = ModuleCacheTag::forModule($this->testModuleId);
+        $notFromCache = fn (): array => ['value' => 'notFromCache'];
+
+        $cache->invalidateTags([ModuleCacheTag::forModule('otherModuleId')]);
+        $this->assertSame($value, $cache->get($cacheKey, $notFromCache, [$moduleTag])['value']);
+
+        $cache->invalidateTags([$moduleTag]);
+        $this->assertSame('notFromCache', $cache->get($cacheKey, $notFromCache, [$moduleTag])['value']);
+
+        $cache->invalidateTags([$moduleTag]);
     }
 
     private function prepareTestShopConfiguration(): void

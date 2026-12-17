@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OxidEsales\EshopCommunity\Internal\Framework\Module\Facade;
 
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Cache\ModuleCacheInterface;
+use OxidEsales\EshopCommunity\Internal\Framework\Module\Cache\ModuleCacheTag;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\Dao\ModuleConfigurationDaoInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\Exception\ModuleSettingNotFountException;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Setting\Event\SettingChangedEvent;
@@ -109,7 +110,8 @@ class ModuleSettingService implements ModuleSettingServiceInterface
                     ->get($moduleId, $this->context->getCurrentShopId())
                     ->getModuleSetting($name)
                     ->getValue(),
-            ]
+            ],
+            [ModuleCacheTag::forModule($moduleId)]
         )['value'];
     }
 

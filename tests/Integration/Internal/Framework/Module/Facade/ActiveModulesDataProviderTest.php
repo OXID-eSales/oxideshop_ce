@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OxidEsales\EshopCommunity\Tests\Integration\Internal\Framework\Module\Facade;
 
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Cache\ModuleCacheInterface;
+use OxidEsales\EshopCommunity\Internal\Framework\Module\Cache\ModuleCacheTag;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\Dao\ModuleConfigurationDaoInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\Dao\ShopConfigurationDaoInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\DataObject\ClassExtensionsChain;
@@ -174,6 +175,30 @@ final class ActiveModulesDataProviderTest extends IntegrationTestCase
             ],
             $activeModulesDataProvider->getClassExtensions()
         );
+    }
+
+    public function testGlobalEntriesAreTaggedWithAllModulesTag(): void
+    {
+        /** @var ActiveModulesDataProviderInterface $activeModulesDataProvider */
+        $activeModulesDataProvider = $this->get(ActiveModulesDataProviderInterface::class);
+        $activeModulesDataProvider->getModuleIds();
+        $activeModulesDataProvider->getModulePaths();
+        $activeModulesDataProvider->getControllers();
+        $activeModulesDataProvider->getClassExtensions();
+
+        /** @var ModuleCacheInterface $cache */
+        $cache = $this->get(ModuleCacheInterface::class);
+        $cache->invalidateTags([ModuleCacheTag::ALL_MODULES]);
+
+        foreach (['active_module_ids', 'absolute_module_paths', 'controllers', 'module_class_extensions'] as $key) {
+            $this->assertSame(
+                ['recomputed'],
+                $cache->get($key, fn (): array => ['recomputed'], [ModuleCacheTag::ALL_MODULES]),
+                "Cache entry '$key' should be invalidated"
+            );
+        }
+
+        $cache->invalidateTags([ModuleCacheTag::ALL_MODULES]);
     }
 
     private function prepareTestShopConfiguration(): void

@@ -11,6 +11,7 @@ namespace OxidEsales\EshopCommunity\Tests\Integration\Internal\Framework\Module\
 
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Cache\ModuleCacheInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Cache\ModuleCacheTag;
+use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\Dao\Chain\ClassExtensionsChainDaoInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\Dao\ModuleConfigurationDaoInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\Dao\ShopConfigurationDaoInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\DataObject\ClassExtensionsChain;
@@ -199,6 +200,20 @@ final class ActiveModulesDataProviderTest extends IntegrationTestCase
         }
 
         $cache->invalidateTags([ModuleCacheTag::ALL_MODULES]);
+    }
+
+    public function testClassExtensionsCacheIsInvalidatedWhenChainChanges(): void
+    {
+        /** @var ActiveModulesDataProviderInterface $activeModulesDataProvider */
+        $activeModulesDataProvider = $this->get(ActiveModulesDataProviderInterface::class);
+        $this->assertArrayHasKey('Vendor\TestModule\AnotherShopClass', $activeModulesDataProvider->getClassExtensions());
+
+        $this->get(ClassExtensionsChainDaoInterface::class)->saveChain(
+            1,
+            new ClassExtensionsChain(['Vendor\TestModule\ShopClass' => ['moduleExtensionClassName1']])
+        );
+
+        $this->assertArrayNotHasKey('Vendor\TestModule\AnotherShopClass', $activeModulesDataProvider->getClassExtensions());
     }
 
     private function prepareTestShopConfiguration(): void

@@ -37,7 +37,7 @@ class ClassExtensionsChainDao implements ClassExtensionsChainDaoInterface
     {
         $this->getStorage($shopId)->save($chain->getChain());
 
-        $this->eventDispatcher->dispatch(new ModuleClassExtensionChainChangedEvent());
+        $this->eventDispatcher->dispatch(new ModuleClassExtensionChainChangedEvent($shopId));
     }
 
     private function storageExists(int $shopId): bool

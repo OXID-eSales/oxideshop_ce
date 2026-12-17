@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OxidEsales\EshopCommunity\Internal\Framework\Module\Cache;
 
 use OxidEsales\EshopCommunity\Internal\Framework\Cache\Adapter\TagAwareAdapterFactoryInterface;
+use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\Event\ModuleClassExtensionChainChangedEvent;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\Event\ModuleConfigurationChangedEvent;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Setup\Event\FinalizingModuleActivationEvent;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Setup\Event\FinalizingModuleDeactivationEvent;
@@ -42,10 +43,16 @@ class InvalidateModuleCacheEventSubscriber implements EventSubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
-            FinalizingModuleActivationEvent::class   => 'onModuleSetup',
-            FinalizingModuleDeactivationEvent::class => 'onModuleSetup',
-            ModuleConfigurationChangedEvent::class   => 'onModuleConfigurationChanged',
+            FinalizingModuleActivationEvent::class          => 'onModuleSetup',
+            FinalizingModuleDeactivationEvent::class        => 'onModuleSetup',
+            ModuleConfigurationChangedEvent::class          => 'onModuleConfigurationChanged',
+            ModuleClassExtensionChainChangedEvent::class    => 'onClassExtensionChainChanged',
         ];
+    }
+
+    public function onClassExtensionChainChanged(ModuleClassExtensionChainChangedEvent $event): void
+    {
+        $this->tagAwareAdapterFactory->create($event->getShopId())->invalidateTags([ModuleCacheTag::ALL_MODULES]);
     }
 
     private function invalidateModuleTags(int $shopId, string $moduleId): void

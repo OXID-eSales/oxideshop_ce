@@ -13,6 +13,7 @@ use OxidEsales\EshopCommunity\Internal\Framework\Cache\Adapter\TagAwareAdapterFa
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Cache\InvalidateModuleCacheEventSubscriber;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Cache\ModuleCacheTag;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\DataObject\ModuleConfiguration;
+use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\Event\ModuleClassExtensionChainChangedEvent;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Configuration\Event\ModuleConfigurationChangedEvent;
 use OxidEsales\EshopCommunity\Internal\Framework\Module\Setup\Event\FinalizingModuleActivationEvent;
 use OxidEsales\EshopCommunity\Internal\Framework\Templating\Cache\ShopTemplateCacheServiceInterface;
@@ -54,7 +55,28 @@ final class InvalidateModuleCacheEventSubscriberTest extends TestCase
         );
 
         $moduleConfiguration = new ModuleConfiguration()->setId('testModuleId');
-        $subscriber->onModuleConfigurationChanged(new ModuleConfigurationChangedEvent($moduleConfiguration, 2));}
+        $subscriber->onModuleConfigurationChanged(new ModuleConfigurationChangedEvent($moduleConfiguration, 2));
+    }
+
+    public function testClassExtensionChainChangeInvalidatesOnlyGlobalTag(): void
+    {
+        $shopId = 2;
+        $cache = $this->createMock(TagAwareAdapterInterface::class);
+        $cache->expects($this->once())->method('invalidateTags')->with([ModuleCacheTag::ALL_MODULES]);
+
+        $factory = $this->createMock(TagAwareAdapterFactoryInterface::class);
+        $factory->expects($this->once())->method('create')->with($shopId)->willReturn($cache);
+
+        $shopAdapter = $this->createMock(ShopAdapterInterface::class);
+        $shopAdapter->expects($this->never())->method('invalidateModulesCache');
+
+        $templateCacheService = $this->createMock(ShopTemplateCacheServiceInterface::class);
+        $templateCacheService->expects($this->never())->method('invalidateCache');
+
+        $subscriber = new InvalidateModuleCacheEventSubscriber($factory, $shopAdapter, $templateCacheService);
+        $subscriber->onClassExtensionChainChanged(new ModuleClassExtensionChainChangedEvent($shopId));
+
+    }
 
     private function getFactoryExpectingModuleTags(int $shopId, string $moduleId): TagAwareAdapterFactoryInterface
     {

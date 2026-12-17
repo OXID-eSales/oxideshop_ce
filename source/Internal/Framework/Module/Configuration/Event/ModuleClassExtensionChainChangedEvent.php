@@ -13,4 +13,12 @@ use Symfony\Contracts\EventDispatcher\Event;
 
 class ModuleClassExtensionChainChangedEvent extends Event
 {
+    public function __construct(private readonly int $shopId)
+    {
+    }
+
+    public function getShopId(): int
+    {
+        return $this->shopId;
+    }
 }

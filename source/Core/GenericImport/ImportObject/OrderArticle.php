@@ -7,6 +7,8 @@
 
 namespace OxidEsales\EshopCommunity\Core\GenericImport\ImportObject;
 
+use InvalidArgumentException;
+
 /**
  * Import object for Order Articles.
  */
@@ -26,15 +28,18 @@ class OrderArticle extends \OxidEsales\Eshop\Core\GenericImport\ImportObject\Imp
      * @param bool                                   $allowCustomShopId If true then AllowCustomShopId
      *
      * @return array
+     *
+     * @throws InvalidArgumentException
      */
     protected function preAssignObject($shopObject, $data, $allowCustomShopId)
     {
         $data = parent::preAssignObject($shopObject, $data, $allowCustomShopId);
 
-        // check if data is not serialized
-        $persParamValues = @unserialize($data['OXPERSPARAM']);
+        $persParamValues = @unserialize($data['OXPERSPARAM'], ['allowed_classes' => false]);
+        if (is_array($persParamValues) && !$this->containsOnlyStrings($persParamValues)) {
+            throw new InvalidArgumentException('ERROR: OXPERSPARAM may only contain string values!');
+        }
         if (!is_array($persParamValues)) {
-            // data is a string with | separation, prepare for oxid
             $persParamValues = explode("|", $data['OXPERSPARAM']);
             $data['OXPERSPARAM'] = serialize($persParamValues);
         }
@@ -55,5 +60,16 @@ class OrderArticle extends \OxidEsales\Eshop\Core\GenericImport\ImportObject\Imp
     protected function getOrderShopId($currentShopId)
     {
         return 1;
+    }
+
+    private function containsOnlyStrings(array $values): bool
+    {
+        foreach ($values as $value) {
+            if (!is_string($value)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

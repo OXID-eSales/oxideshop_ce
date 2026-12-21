@@ -195,7 +195,7 @@ class OrderArticle extends \OxidEsales\Eshop\Core\Model\BaseModel implements Art
         }
 
         if ($this->getFieldData('oxpersparam')) {
-            $this->_aPersParam = unserialize($this->getFieldData('oxpersparam'));
+            $this->_aPersParam = unserialize($this->getFieldData('oxpersparam'), ['allowed_classes' => false]);
         }
 
         return $this->_aPersParam;

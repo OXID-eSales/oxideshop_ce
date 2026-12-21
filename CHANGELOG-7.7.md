@@ -33,6 +33,7 @@
 - `class_exists()` checks for unknown classes no longer cause a circular service reference while the DI container is being built
 - Product SEO url context is kept when the SEO settings are saved in the admin area, existing entries need to be saved again [#0007952](https://bugs.oxid-esales.com/view.php?id=7952)
 - Theme settings with a changed type get the value from `theme.php` and the change is logged
+- Order article and saved basket parameters are unserialized without allowing objects
 
 ### Removed
 - PHP v8.3 support

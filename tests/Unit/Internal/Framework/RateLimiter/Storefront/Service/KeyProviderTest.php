@@ -53,6 +53,15 @@ final class KeyProviderTest extends TestCase
         $this->assertSame(hash('sha256', 'shopper@example.com-203.0.113.10'), $key);
     }
 
+    public function testEmailKeyIgnoresNullBytes(): void
+    {
+        $provider = $this->createProvider('', ['lgn_usr' => "shop\0per@example.com\0"]);
+
+        $key = $provider->get(['key' => 'email'], $this->createRequest());
+
+        $this->assertSame(hash('sha256', 'shopper@example.com-203.0.113.10'), $key);
+    }
+
     public function testEmailKeyIsEmptyWithoutLoginUser(): void
     {
         $key = $this->createProvider()->get(['key' => 'email'], $this->createRequest());

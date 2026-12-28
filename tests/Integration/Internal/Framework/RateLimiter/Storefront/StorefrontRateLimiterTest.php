@@ -192,6 +192,22 @@ final class StorefrontRateLimiterTest extends TestCase
     }
 
     #[RunInSeparateProcess]
+    public function testNullBytesInFunctionAndEmailStayInTheEmailBucket(): void
+    {
+        $this->configureLimiter(
+            [$this->rule('login_email', 'email', 1, ['fnc' => ['login_noredirect']])],
+            post: ['fnc' => "login\0_noredirect", 'lgn_usr' => "victim@example.com\0"]
+        );
+
+        $this->limiter()->enforce();
+        $_POST['lgn_usr'] = "victim\0@example.com";
+
+        $this->expectException(TooManyRequestsException::class);
+
+        $this->limiter()->enforce();
+    }
+
+    #[RunInSeparateProcess]
     public function testEmailRuleIsolatesDifferentSenders(): void
     {
         $this->configureLimiter(

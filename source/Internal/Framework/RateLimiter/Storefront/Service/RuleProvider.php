@@ -50,7 +50,7 @@ readonly class RuleProvider implements RuleProviderInterface
     {
         $value = $this->request->get($name, '');
 
-        return is_scalar($value) ? (string) $value : '';
+        return is_scalar($value) ? str_replace(chr(0), '', (string) $value) : '';
     }
 
     /**

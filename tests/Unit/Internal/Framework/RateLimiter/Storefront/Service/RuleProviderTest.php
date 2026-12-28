@@ -41,6 +41,18 @@ final class RuleProviderTest extends TestCase
         $this->assertSame(['contact_ip'], $ids);
     }
 
+    public function testMatchesControllerAndFunctionWithNullBytes(): void
+    {
+        $provider = $this->createProvider(
+            [['id' => 'contact_ip', 'cl' => 'contact', 'fnc' => 'send', 'key' => 'ip']],
+            ['cl' => "con\0tact", 'fnc' => "se\0nd"],
+        );
+
+        $ids = array_column($provider->getMatchingRules(), 'id');
+
+        $this->assertSame(['contact_ip'], $ids);
+    }
+
     public function testRuleWithoutControllerAndFunctionMatchesEveryRequest(): void
     {
         $provider = $this->createProvider([['id' => 'global', 'key' => 'user']]);

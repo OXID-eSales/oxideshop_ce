@@ -49,7 +49,7 @@ readonly class KeyProvider implements KeyProviderInterface
     {
         $value = $this->requestParameters->get($name, '');
 
-        return is_scalar($value) ? (string) $value : '';
+        return is_scalar($value) ? str_replace(chr(0), '', (string) $value) : '';
     }
 
     private function clientIp(Request $request): string
